@@ -64,7 +64,7 @@ function extract (js) {
 let lastChunk = null
 
 /** GET a URL as text (bounded by MESON_TIMEOUT_SECONDS). */
-async function getText (url) {
+export async function getText (url) {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(), config.mesonTimeoutMs)
   try {

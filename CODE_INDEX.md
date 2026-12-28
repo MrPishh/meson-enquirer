@@ -18,27 +18,29 @@
 
 | File | Lines | Sections (start line) | Purpose |
 | --- | --- | --- | --- |
-| `src/commands.js` | 94 | Definitions (19) · Handlers (39) | Slash commands: definitions (registered by scripts/register-commands.mjs) and their handlers. |
+| `src/commands.js` | 96 | Definitions (20) · Handlers (40) | Slash commands: definitions (registered by scripts/register-commands.mjs) and their handlers. |
 | `src/config.js` | 122 | Settings (18) | Every .env setting, parsed once. |
 | `src/decode.js` | 84 | Decoding (32) · Formatting (56) | Decoder for Meson's 32-byte "encoded swap". |
 | `src/deposit.js` | 305 | Requests and encodings (46) · Reading a transaction, per kind of chain (91) · Chains (184) · Deposit lookup (251) | Finds a deposit to Meson on its source chain when Meson itself does not know the swap. |
 | `src/discord-util.js` | 75 | Permission & member checks (19) · Message helpers (49) | Small Discord helpers shared by the ticket flow and the slash command. |
 | `src/explorer-check.js` | 130 | Fingerprint (28) · Fetching (59) · Schedule (98) | Watches the Meson explorer's own status function — the one `explorerStatus` (src/meson.js) is a line-for-line port of — and warns in the log when Meson chang… |
 | `src/extract.js` | 173 | Shared (32) · Swap identifiers (58) · Wallet addresses (120) | Pulls a Meson-lookupable identifier out of free-form text. |
-| `src/index.js` | 135 | Client (40) · Events (53) · Login (126) | Meson Enquirer — entry point. |
+| `src/index.js` | 141 | Client (41) · Events (54) · Login (132) | Meson Enquirer — entry point. |
 | `src/meson.js` | 650 | Upstream HTTP (70) · Status (160) · Swap view (251) · Chain and token table (332) · Chain health (396) · Single swap (450) · Relayer stand-in (546) · Wallet swaps (589) | Meson swap lookup. |
 | `src/presets.js` | 250 | Chain & token names (41) · Live table (82) · Explorer URLs (215) | Chain and token lookups for decoded swaps. |
 | `src/recover.js` | 224 | Startup (29) · Rebuilding one ticket (100) | Restart recovery: rebuilds every open ticket from the bot's own messages in it, so a restart drops no follow-up. |
-| `src/render.js` | 516 | Shared helpers (59) · Swap details embed (89) · Plain-text messages (212) · Wallet embeds (315) · Not-found embed (436) · Recognising our own messages (456) | Everything the bot posts: swap details embed, wallet (unfinished swaps) embeds, the plain-text ⏳ / 🔎 / closing / "couldn't find" / deposit (📥) / outage mes… |
+| `src/render.js` | 532 | Shared helpers (61) · Swap details embed (91) · Plain-text messages (226) · Wallet embeds (331) · Not-found embed (452) · Recognising our own messages (472) | Everything the bot posts: swap details embed, wallet (unfinished swaps) embeds, the plain-text ⏳ / 🔎 / closing / "couldn't find" / deposit (📥) / outage mes… |
 | `src/ticket-state.js` | 101 | State (43) · Helpers (71) | Per-ticket memory. |
-| `src/tickets.js` | 380 | Entry point (38) · Message handling (103) · Posting (195) | Ticket auto-reply: reads Ticket Tool's form embed and the user's later messages, and posts each new swap they name (then hands it to watchSwap). |
+| `src/tickets.js` | 383 | Entry point (39) · Message handling (104) · Posting (196) | Ticket auto-reply: reads Ticket Tool's form embed and the user's later messages, and posts each new swap they name (then hands it to watchSwap). |
 | `src/watch.js` | 424 | Polling (48) · Watch lifecycle (299) | Keeps a posted swap current until it completes or its ticket is closed. |
+| `src/website-offers.js` | 324 | Reading the website (54) · The record (148) · Was a swap started on the website? (226) · When the website is checked (270) | Keeps a daily record of what Meson's website offers (chains, tokens, amount limits), so "was this supported when the user sent it?" can be answered later — M… |
 | `scripts/build-index.mjs` | 424 | Parsing (61) · Contents block (148) · Markdown Contents block (181) · CODE_INDEX.md (222) · Main (340) | Keeps the code's navigation aids line-accurate: the "Contents" block at the top of every source file, the heading Contents block of every long doc (README.md… |
 | `scripts/check-explorer.mjs` | 22 | — | `npm run check-explorer` — check from the terminal whether the Meson explorer's status function still matches our port (`explorerStatus` in src/meson.js), th… |
 | `scripts/doc-checks.mjs` | 303 | Reading the docs (33) · Checks (132) | Doc-drift checks run by `npm run index` (scripts/build-index.mjs): the hand-written docs must point to things that exist, in the places they say. |
 | `scripts/index-hook.mjs` | 23 | — | Claude Code PostToolUse hook (.claude/settings.json): after an Edit/Write to a .js/.mjs file under src/, scripts/ or test/, or to a doc in the project root, … |
 | `scripts/lookup-address.mjs` | 48 | — | CLI: list a wallet's swaps (one page, or the ticket's unfinished view). |
 | `scripts/lookup.mjs` | 50 | — | CLI: look up one swap exactly as a ticket would. |
+| `scripts/offered.mjs` | 33 | — | `npm run offered` — what Meson's website offered on a date, from the bot's own daily record (src/website-offers.js). |
 | `scripts/refresh-presets.mjs` | 28 | Writing presets.json (15) | Rebuilds src/presets.json, the bot's starting chain and token table, from the live Meson Explorer bundle. |
 | `scripts/register-commands.mjs` | 21 | — | Registers the bot's slash commands (defined in src/commands.js). |
 | `scripts/stop-hook.mjs` | 78 | Working-tree fingerprint (21) · Hook (44) | Claude Code Stop hook (.claude/settings.json): when Claude is about to finish a turn, rebuild the index and run `build-index.mjs --check`; if docs or index h… |
@@ -51,21 +53,22 @@
 | `test/no-follow.test.mjs` | 46 | — | With following switched off (SWAP_WATCH_INTERVAL_SECONDS=0). |
 | `test/presets.test.mjs` | 111 | Helpers (21) · Tests (46) | New chains and tokens: the bot learns them from Meson's live table, without a code change or restart. |
 | `test/relayer.test.mjs` | 256 | Helpers (29) · Relayer stand-in (70) · Outage notices (195) | While Meson's explorer is down, a swap is shown with limited details from Meson's relayer — no status, since the relayer cannot confirm one — and once the ex… |
+| `test/website-offers.test.mjs` | 224 | Helpers (28) · Tests (59) | The daily record of what Meson's website offers: read from its config and its menu code, saved once a day and on change, honest about what could not be read;… |
 
 ## Discord events
 
 | Event | Handler | Wired at | Note |
 | --- | --- | --- | --- |
-| `ClientReady` (once) | (inline) | `src/index.js:67` | Startup log, a warning when no staff roles are set, then restart recovery: every open ticket is rebuilt from the bot's own messages and followed again. |
-| `MessageCreate` | `onTicketMessage` | `src/index.js:83` | Ticket auto-reply (Ticket Tool form + user messages). |
-| `InteractionCreate` | `onInteraction` | `src/index.js:85` | Slash commands. |
-| `ChannelDelete` | `forgetChannel` | `src/index.js:88` | A closed ticket's channel is deleted. |
-| `ThreadDelete` | `forgetChannel` | `src/index.js:90` | Threads have their own delete event, and they count as tickets too. |
-| `ShardReconnecting` | (inline) | `src/index.js:103` | Connection drops are normal and discord.js reconnects by itself; logged once per drop, so the log shows whether the bot was connected. |
-| `ShardDisconnect` | (inline) | `src/index.js:109` | The connection closed for good (for example a rejected token): discord.js will not reconnect by itself. |
-| `ShardResume` | (inline) | `src/index.js:111` | A resumed connection replays what was missed, so nothing more is needed. |
-| `ShardReady` | (inline) | `src/index.js:113` | A new session after a long drop does not replay anything: catch up from each ticket's history, as after a restart. |
-| `Error` | (inline) | `src/index.js:121` | Discord connection errors: log them. |
+| `ClientReady` (once) | (inline) | `src/index.js:68` | Startup log, a warning when no staff roles are set, then restart recovery: every open ticket is rebuilt from the bot's own messages and followed again. |
+| `MessageCreate` | `onTicketMessage` | `src/index.js:89` | Ticket auto-reply (Ticket Tool form + user messages). |
+| `InteractionCreate` | `onInteraction` | `src/index.js:91` | Slash commands. |
+| `ChannelDelete` | `forgetChannel` | `src/index.js:94` | A closed ticket's channel is deleted. |
+| `ThreadDelete` | `forgetChannel` | `src/index.js:96` | Threads have their own delete event, and they count as tickets too. |
+| `ShardReconnecting` | (inline) | `src/index.js:109` | Connection drops are normal and discord.js reconnects by itself; logged once per drop, so the log shows whether the bot was connected. |
+| `ShardDisconnect` | (inline) | `src/index.js:115` | The connection closed for good (for example a rejected token): discord.js will not reconnect by itself. |
+| `ShardResume` | (inline) | `src/index.js:117` | A resumed connection replays what was missed, so nothing more is needed. |
+| `ShardReady` | (inline) | `src/index.js:119` | A new session after a long drop does not replay anything: catch up from each ticket's history, as after a restart. |
+| `Error` | (inline) | `src/index.js:127` | Discord connection errors: log them. |
 
 ## Slash commands
 
@@ -73,7 +76,7 @@ Open to everyone in code; restrict per command in Discord (Server Settings → I
 
 | Command | Options (? = optional) | Defined at | Handler | Description |
 | --- | --- | --- | --- | --- |
-| `/meson-query` | `swap`, `private`? | `src/commands.js:26` | `handleMesonQuery` `src/commands.js:58` | Look up one Meson swap |
+| `/meson-query` | `swap`, `private`? | `src/commands.js:27` | `handleMesonQuery` `src/commands.js:59` | Look up one Meson swap |
 
 ## Settings (.env)
 
@@ -115,8 +118,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `onInteraction` `export` | Handlers | `src/commands.js:44` | InteractionCreate entry point. |
-| `handleMesonQuery` | Handlers | `src/commands.js:58` | /meson-query: posts the same details embed a ticket gets. |
+| `onInteraction` `export` | Handlers | `src/commands.js:45` | InteractionCreate entry point. |
+| `handleMesonQuery` | Handlers | `src/commands.js:59` | /meson-query: posts the same details embed a ticket gets. |
 
 ### src/config.js
 
@@ -173,7 +176,7 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | --- | --- | --- | --- |
 | `normalise` | Fingerprint | `src/explorer-check.js:48` | The function's text with minified (1–2 character) names blanked, strings and keywords kept. |
 | `extract` | Fingerprint | `src/explorer-check.js:51` | The status function in one bundle chunk, or null if the chunk does not contain it. |
-| `getText` | Fetching | `src/explorer-check.js:67` | GET a URL as text (bounded by MESON_TIMEOUT_SECONDS). |
+| `getText` `export` | Fetching | `src/explorer-check.js:67` | GET a URL as text (bounded by MESON_TIMEOUT_SECONDS). |
 | `checkExplorerStatus` `export` | Fetching | `src/explorer-check.js:84` | Find the explorer's status function in its current bundle and fingerprint it. |
 | `runCheck` | Schedule | `src/explorer-check.js:109` | Run one check and log the result: quiet line when unchanged, a loud warning when changed or not found. |
 | `startExplorerCheck` `export` | Schedule | `src/explorer-check.js:122` | Check once shortly after startup, then every EXPLORER_CHECK_HOURS (jittered), or sooner after a check that could not run. |
@@ -192,8 +195,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `forgetChannel` | Events | `src/index.js:61` | A ticket's channel or thread was deleted (a closed ticket) — drop its state and watches with it. |
-| `attemptsTaken` | Events | `src/index.js:96` | How many attempts a connection that is back took, for its log line (" after 120 attempts"; nothing for one), and start counting afresh. |
+| `forgetChannel` | Events | `src/index.js:62` | A ticket's channel or thread was deleted (a closed ticket) — drop its state and watches with it. |
+| `attemptsTaken` | Events | `src/index.js:102` | How many attempts a connection that is back took, for its log line (" after 120 attempts"; nothing for one), and start counting afresh. |
 
 ### src/meson.js
 
@@ -260,37 +263,38 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `ts` | Shared helpers | `src/render.js:72` | Discord renders <t:unix:f> in the reader's own timezone. |
-| `code` | Shared helpers | `src/render.js:75` | Inline-code a value (or an em dash if empty). |
-| `codeList` | Shared helpers | `src/render.js:78` | Inline-code values, comma separated; past `max` the rest are only counted, so a long paste cannot push a message over Discord's length limit. |
-| `statusColor` | Shared helpers | `src/render.js:84` | Embed colour for a status: red if not ok, green if done, amber while moving. |
-| `sideValue` | Swap details embed | `src/render.js:94` | "Solana" + address, as one embed field value (amount and token are in the Amount field). |
-| `limitedNotice` | Swap details embed | `src/render.js:108` | The "⚠️ Limited details" text on an embed from the relayer stand-in. |
-| `txSteps` | Swap details embed | `src/render.js:123` | One entry per step (posted, bonded, …) for the transaction hashes field: its successful transaction, or — while it has only failed — its latest attempt, labe… |
-| `txValue` | Swap details embed | `src/render.js:141` | The source-side and destination-side transaction hashes, with links. |
-| `buildChainNotice` | Swap details embed | `src/render.js:166` | The "⚠️ Network notice" text: which of the swap's chains Meson cannot reach right now. |
-| `buildSwapEmbed` `export` | Swap details embed | `src/render.js:176` | The swap details embed — posted in tickets and by /meson-query. |
-| `buildProcessingMessage` `export` | Plain-text messages | `src/render.js:220` | Plain-text reply to a new swap's details while it is still moving normally (status.ok, not finished) — posted by watch.js. |
-| `buildSupportMessage` `export` | Plain-text messages | `src/render.js:229` | Plain-text reply to a swap's details while the support team has to step in (stuck, Expired, Unlocked, Failed) — posted by watch.js in place of the ⏳. |
-| `buildOutcomeMessage` `export` | Plain-text messages | `src/render.js:245` | The closing note posted (as plain text, not an embed) as a reply to the swap details once a swap has finished (Done / Released → ✅, Cancelled → ↩️), or null … |
-| `outcomeKind` `export` | Plain-text messages | `src/render.js:271` | Which closing message a status calls for: 'completed' (Done, or Released — before the LP executed, as complete as Done for the user: ✅), 'cancelled' (↩️), or… |
-| `buildSwapNotFoundMessage` `export` | Plain-text messages | `src/render.js:278` | Plain-text reply when a user pastes swap-shaped text that Meson does not know. |
-| `buildDepositMessage` `export` | Plain-text messages | `src/render.js:293` | Plain-text notice for a transaction Meson does not know although its contract received the deposit (deposit.js) — posted instead of "couldn't find". |
-| `buildOutageNotice` `export` | Plain-text messages | `src/render.js:313` | The outage notice of this kind ('wallet' or 'swap') — read back after a restart by outageNoticeKind. |
-| `walletRowName` | Wallet embeds | `src/render.js:332` | A wallet-list row's heading: its number (= the swap's "#n" in the ticket), icon and status, e.g. |
-| `walletRowValue` | Wallet embeds | `src/render.js:341` | A wallet-list row's body: just the swap ID, linked to its explorer page. |
-| `walletTitle` | Wallet embeds | `src/render.js:351` | A wallet embed's title from how many of its listed swaps are still unfinished; `part` ("2/3") only when the list is split over several messages. |
-| `buildUnfinishedAddressEmbeds` `export` | Wallet embeds | `src/render.js:372` | Posted by ticket auto-detect when the ticket has a wallet address but no swap ID or hash: only that wallet's swaps that are not finished (Done, Released or C… |
-| `relistWalletEmbeds` `export` | Wallet embeds | `src/render.js:417` | A posted wallet list (buildUnfinishedAddressEmbeds — its embeds as posted, one per message) with every row's status brought up to date: title, colour and row… |
-| `buildNotFoundEmbed` `export` | Not-found embed | `src/render.js:441` | Shown when nothing lookupable was found or the swap does not exist. |
-| `readSwapEmbed` `export` | Recognising our own messages | `src/render.js:463` | The swap ID of a swap details embed (buildSwapEmbed: title "Meson swap …", URL = the swap's explorer link), or null for any other embed; `limited` if it was … |
-| `readWalletEmbed` `export` | Recognising our own messages | `src/render.js:469` | The wallet address of a wallet embed (buildUnfinishedAddressEmbeds: URL = the address's explorer page), or null. |
-| `readWalletRows` `export` | Recognising our own messages | `src/render.js:475` | The swap IDs a wallet embed lists (lower case, in order) — the rows its numbered headings mark (walletRowName / walletRowValue); none for a list without numb… |
-| `readToldValues` `export` | Recognising our own messages | `src/render.js:486` | The values a message of ours told the user cannot be found: those in a ❓ reply (buildSwapNotFoundMessage), or in a wallet embed's "Could not find" line (buil… |
-| `readDepositMessage` `export` | Recognising our own messages | `src/render.js:494` | The deposit a 📥 notice of ours (buildDepositMessage) is about, or null for any other message. |
-| `outageNoticeKind` `export` | Recognising our own messages | `src/render.js:500` | Which outage notice a plain-text message is ('wallet' or 'swap', buildOutageNotice), or null — so a restart does not post it to the ticket again. |
-| `readOutcomeKind` `export` | Recognising our own messages | `src/render.js:503` | Which outcome a closing message of ours (buildOutcomeMessage) announced — 'completed' (✅) or 'cancelled' (↩️) — or null for any other message. |
-| `followUpKind` `export` | Recognising our own messages | `src/render.js:510` | Which follow-up a plain-text message is: ⏳ (buildProcessingMessage), 🔎 (buildSupportMessage) or ✅ / ↩️ (buildOutcomeMessage) — or null. |
+| `ts` | Shared helpers | `src/render.js:74` | Discord renders <t:unix:f> in the reader's own timezone. |
+| `code` | Shared helpers | `src/render.js:77` | Inline-code a value (or an em dash if empty). |
+| `codeList` | Shared helpers | `src/render.js:80` | Inline-code values, comma separated; past `max` the rest are only counted, so a long paste cannot push a message over Discord's length limit. |
+| `statusColor` | Shared helpers | `src/render.js:86` | Embed colour for a status: red if not ok, green if done, amber while moving. |
+| `sideValue` | Swap details embed | `src/render.js:96` | "Solana" + address, as one embed field value (amount and token are in the Amount field). |
+| `limitedNotice` | Swap details embed | `src/render.js:110` | The "⚠️ Limited details" text on an embed from the relayer stand-in. |
+| `txSteps` | Swap details embed | `src/render.js:125` | One entry per step (posted, bonded, …) for the transaction hashes field: its successful transaction, or — while it has only failed — its latest attempt, labe… |
+| `txValue` | Swap details embed | `src/render.js:143` | The source-side and destination-side transaction hashes, with links. |
+| `buildOffsiteNote` | Swap details embed | `src/render.js:168` | The note for whoever checks the ticket that a swap uses something Meson's website does not offer, or null: a chain or token the website does not offer can on… |
+| `buildChainNotice` | Swap details embed | `src/render.js:177` | The "⚠️ Network notice" text: which of the swap's chains Meson cannot reach right now. |
+| `buildSwapEmbed` `export` | Swap details embed | `src/render.js:187` | The swap details embed — posted in tickets and by /meson-query. |
+| `buildProcessingMessage` `export` | Plain-text messages | `src/render.js:234` | Plain-text reply to a new swap's details while it is still moving normally (status.ok, not finished) — posted by watch.js. |
+| `buildSupportMessage` `export` | Plain-text messages | `src/render.js:243` | Plain-text reply to a swap's details while the support team has to step in (stuck, Expired, Unlocked, Failed) — posted by watch.js in place of the ⏳. |
+| `buildOutcomeMessage` `export` | Plain-text messages | `src/render.js:259` | The closing note posted (as plain text, not an embed) as a reply to the swap details once a swap has finished (Done / Released → ✅, Cancelled → ↩️), or null … |
+| `outcomeKind` `export` | Plain-text messages | `src/render.js:285` | Which closing message a status calls for: 'completed' (Done, or Released — before the LP executed, as complete as Done for the user: ✅), 'cancelled' (↩️), or… |
+| `buildSwapNotFoundMessage` `export` | Plain-text messages | `src/render.js:292` | Plain-text reply when a user pastes swap-shaped text that Meson does not know. |
+| `buildDepositMessage` `export` | Plain-text messages | `src/render.js:307` | Plain-text notice for a transaction Meson does not know although its contract received the deposit (deposit.js) — posted instead of "couldn't find". |
+| `buildOutageNotice` `export` | Plain-text messages | `src/render.js:329` | The outage notice of this kind ('wallet' or 'swap') — read back after a restart by outageNoticeKind. |
+| `walletRowName` | Wallet embeds | `src/render.js:348` | A wallet-list row's heading: its number (= the swap's "#n" in the ticket), icon and status, e.g. |
+| `walletRowValue` | Wallet embeds | `src/render.js:357` | A wallet-list row's body: just the swap ID, linked to its explorer page. |
+| `walletTitle` | Wallet embeds | `src/render.js:367` | A wallet embed's title from how many of its listed swaps are still unfinished; `part` ("2/3") only when the list is split over several messages. |
+| `buildUnfinishedAddressEmbeds` `export` | Wallet embeds | `src/render.js:388` | Posted by ticket auto-detect when the ticket has a wallet address but no swap ID or hash: only that wallet's swaps that are not finished (Done, Released or C… |
+| `relistWalletEmbeds` `export` | Wallet embeds | `src/render.js:433` | A posted wallet list (buildUnfinishedAddressEmbeds — its embeds as posted, one per message) with every row's status brought up to date: title, colour and row… |
+| `buildNotFoundEmbed` `export` | Not-found embed | `src/render.js:457` | Shown when nothing lookupable was found or the swap does not exist. |
+| `readSwapEmbed` `export` | Recognising our own messages | `src/render.js:479` | The swap ID of a swap details embed (buildSwapEmbed: title "Meson swap …", URL = the swap's explorer link), or null for any other embed; `limited` if it was … |
+| `readWalletEmbed` `export` | Recognising our own messages | `src/render.js:485` | The wallet address of a wallet embed (buildUnfinishedAddressEmbeds: URL = the address's explorer page), or null. |
+| `readWalletRows` `export` | Recognising our own messages | `src/render.js:491` | The swap IDs a wallet embed lists (lower case, in order) — the rows its numbered headings mark (walletRowName / walletRowValue); none for a list without numb… |
+| `readToldValues` `export` | Recognising our own messages | `src/render.js:502` | The values a message of ours told the user cannot be found: those in a ❓ reply (buildSwapNotFoundMessage), or in a wallet embed's "Could not find" line (buil… |
+| `readDepositMessage` `export` | Recognising our own messages | `src/render.js:510` | The deposit a 📥 notice of ours (buildDepositMessage) is about, or null for any other message. |
+| `outageNoticeKind` `export` | Recognising our own messages | `src/render.js:516` | Which outage notice a plain-text message is ('wallet' or 'swap', buildOutageNotice), or null — so a restart does not post it to the ticket again. |
+| `readOutcomeKind` `export` | Recognising our own messages | `src/render.js:519` | Which outcome a closing message of ours (buildOutcomeMessage) announced — 'completed' (✅) or 'cancelled' (↩️) — or null for any other message. |
+| `followUpKind` `export` | Recognising our own messages | `src/render.js:526` | Which follow-up a plain-text message is: ⏳ (buildProcessingMessage), 🔎 (buildSupportMessage) or ✅ / ↩️ (buildOutcomeMessage) — or null. |
 
 ### src/ticket-state.js
 
@@ -307,19 +311,19 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `onTicketMessage` `export` | Entry point | `src/tickets.js:47` | MessageCreate entry point. |
-| `admitMessage` `export` | Entry point | `src/tickets.js:57` | Queue one ticket message if it is worth reading — the filter shared by live messages and those missed while the bot was down (recover.js). |
-| `retryDelay` `export` | Entry point | `src/tickets.js:75` | The wait before retry number `attempt` (1 = first retry): TICKET_RETRY_SECONDS, doubling each time, capped at TICKET_RETRY_MAX_SECONDS, then randomised (jitt… |
-| `worthRetrying` `export` | Entry point | `src/tickets.js:81` | Whether a failed ticket message (or recovery) is worth trying again: Meson errors always are, however long the outage. |
-| `queueMessage` | Entry point | `src/tickets.js:89` | Queue a message for its ticket. |
-| `handleTicketMessage` | Message handling | `src/tickets.js:110` | Look up every swap-shaped value in one message (priority order), post each new swap, then fall back to a deposit found on-chain, the wallet or a "couldn't fi… |
-| `showSwap` | Posting | `src/tickets.js:203` | Look one value up and post the swap if it is new to this ticket. |
-| `postSwap` | Posting | `src/tickets.js:224` | Post a newly found swap — as a reply when the user pasted it mid-ticket, so it is clear what the bot is answering. |
-| `showDeposit` | Posting | `src/tickets.js:244` | For a value Meson does not know: if it is a transaction that deposited to Meson's contract (findDeposit), tell the ticket once and keep checking until Meson … |
-| `followDeposit` `export` | Posting | `src/tickets.js:275` | Look for a deposit's swap on Meson again and again — at the pace a swap of the same age is checked (watchDelay, from when the notice was posted) — and once i… |
-| `noteOutage` | Posting | `src/tickets.js:307` | Post an outage notice ('wallet' or 'swap', buildOutageNotice) once per ticket — as a reply to the user's message, or a plain send for the form. |
-| `postWalletSwaps` | Posting | `src/tickets.js:325` | List a wallet's swaps that are not finished (Done, Released or Cancelled), one embed per message (Discord's 6000-character cap covers all of a message's embe… |
-| `postWalletRows` `export` | Posting | `src/tickets.js:369` | Post each listed swap of the ticket's wallet list (Ticket.wallet) that has no details embed yet, in row order, as a reply to the list — then it is followed e… |
+| `onTicketMessage` `export` | Entry point | `src/tickets.js:48` | MessageCreate entry point. |
+| `admitMessage` `export` | Entry point | `src/tickets.js:58` | Queue one ticket message if it is worth reading — the filter shared by live messages and those missed while the bot was down (recover.js). |
+| `retryDelay` `export` | Entry point | `src/tickets.js:76` | The wait before retry number `attempt` (1 = first retry): TICKET_RETRY_SECONDS, doubling each time, capped at TICKET_RETRY_MAX_SECONDS, then randomised (jitt… |
+| `worthRetrying` `export` | Entry point | `src/tickets.js:82` | Whether a failed ticket message (or recovery) is worth trying again: Meson errors always are, however long the outage. |
+| `queueMessage` | Entry point | `src/tickets.js:90` | Queue a message for its ticket. |
+| `handleTicketMessage` | Message handling | `src/tickets.js:111` | Look up every swap-shaped value in one message (priority order), post each new swap, then fall back to a deposit found on-chain, the wallet or a "couldn't fi… |
+| `showSwap` | Posting | `src/tickets.js:204` | Look one value up and post the swap if it is new to this ticket. |
+| `postSwap` | Posting | `src/tickets.js:225` | Post a newly found swap — as a reply when the user pasted it mid-ticket, so it is clear what the bot is answering. |
+| `showDeposit` | Posting | `src/tickets.js:246` | For a value Meson does not know: if it is a transaction that deposited to Meson's contract (findDeposit), tell the ticket once and keep checking until Meson … |
+| `followDeposit` `export` | Posting | `src/tickets.js:278` | Look for a deposit's swap on Meson again and again — at the pace a swap of the same age is checked (watchDelay, from when the notice was posted) — and once i… |
+| `noteOutage` | Posting | `src/tickets.js:310` | Post an outage notice ('wallet' or 'swap', buildOutageNotice) once per ticket — as a reply to the user's message, or a plain send for the form. |
+| `postWalletSwaps` | Posting | `src/tickets.js:328` | List a wallet's swaps that are not finished (Done, Released or Cancelled), one embed per message (Discord's 6000-character cap covers all of a message's embe… |
+| `postWalletRows` `export` | Posting | `src/tickets.js:372` | Post each listed swap of the ticket's wallet list (Ticket.wallet) that has no details embed yet, in row order, as a reply to the list — then it is followed e… |
 
 ### src/watch.js
 
@@ -344,6 +348,27 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | `syncWalletList` `export` | Watch lifecycle | `src/watch.js:338` | Bring the ticket's wallet list (Ticket.wallet) in line with its swaps' latest statuses — "1) 🟢 Done", "Unfinished … 1 of 2" — editing (silently) only an emb… |
 | `watchSwap` `export` | Watch lifecycle | `src/watch.js:362` | Follow a just-posted swap: post its closing note if it is already finished; otherwise post its ⏳ (if it is moving normally) or 🔎 (if the support team has to… |
 | `stopWatchingChannel` `export` | Watch lifecycle | `src/watch.js:419` | Cancel every watch in a channel — called when a ticket channel is deleted. |
+
+### src/website-offers.js
+
+| Function | Section | Line | Purpose |
+| --- | --- | --- | --- |
+| `tokenType` | Reading the website | `src/website-offers.js:68` | The kind of token an index stands for, as the website's code groups them — only the kinds its hide rule can name. |
+| `parseConfig` | Reading the website | `src/website-offers.js:71` | The chains and tokens in the website's config file: `{ b2: { name, tokens: { 243: 'BTC' } } }`. |
+| `parseHideRule` `export` | Reading the website | `src/website-offers.js:90` | Turn the hide rule's text, such as `"btc"===t&&["b2","arb"].includes(e)\|\|"eth"===t`, into a check. |
+| `readHidden` | Reading the website | `src/website-offers.js:107` | Read from the page's code which tokens its menus leave out. |
+| `readLimits` | Reading the website | `src/website-offers.js:130` | Meson's amount limits per chain: `{ b2: { btc: ['0.0005', '0.1'] } }`. |
+| `readOffers` | Reading the website | `src/website-offers.js:140` | What the website offers right now. |
+| `savedOffers` `export` | The record | `src/website-offers.js:159` | Every saved entry, oldest first: `{ at, chains, limits }`. |
+| `loadOfferRecord` `export` | The record | `src/website-offers.js:176` | Load the record at startup, before any ticket is handled. |
+| `pruneOffers` | The record | `src/website-offers.js:183` | Remove entries older than KEEP_YEARS. |
+| `sameOffers` | The record | `src/website-offers.js:196` | Does the last entry already say this? |
+| `saveOffers` `export` | The record | `src/website-offers.js:205` | Read the website and add an entry, unless today (UTC) already has one saying the same. |
+| `inEntry` | Was a swap started on the website? | `src/website-offers.js:240` | Is this token on the website in one entry? |
+| `notOffered` `export` | Was a swap started on the website? | `src/website-offers.js:252` | The chains and tokens of a swap that Meson's website did not offer when it was sent, or null if it offered both sides (or nothing is recorded yet). |
+| `checkWebsite` | When the website is checked | `src/website-offers.js:287` | Read the website and save what it offers (logged). |
+| `confirmOffers` `export` | When the website is checked | `src/website-offers.js:308` | Before showing a swap or deposit: if it would be marked as not offered and the website has not been checked since it was sent, check now — Meson may have add… |
+| `startOfferRecord` `export` | When the website is checked | `src/website-offers.js:317` | Check the website shortly after startup, then every READ_EVERY_MS (jittered). |
 
 ### scripts/build-index.mjs
 
@@ -471,13 +496,22 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | `normalEmbed` | Helpers | `test/relayer.test.mjs:65` | The details embed the normal flow (explorer up all along) shows for this swap after an update — what a limited embed must turn into, field for field. |
 | `normalClosing` | Helpers | `test/relayer.test.mjs:68` | The normal closing message for this swap as Meson has it now. |
 
+### test/website-offers.test.mjs
+
+| Function | Section | Line | Purpose |
+| --- | --- | --- | --- |
+| `chain` | Helpers | `test/website-offers.test.mjs:36` | A chain as the website's config lists it. |
+| `stubWebsite` | Helpers | `test/website-offers.test.mjs:39` | Replace fetch with a fake website offering B² plus `more` chains; `menu` is the page's code. |
+| `swapTo` | Helpers | `test/website-offers.test.mjs:51` | An encoded swap from BTCB on BNB (offered) to the given chain and token. |
+| `withFile` | Helpers | `test/website-offers.test.mjs:54` | Run `fn` with a record file in a temporary folder. |
+
 ## Constants
 
 ### src/commands.js
 
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `COMMANDS` `export` | Definitions | `src/commands.js:24` | Command definitions, as sent to Discord by `npm run register`. |
+| `COMMANDS` `export` | Definitions | `src/commands.js:25` | Command definitions, as sent to Discord by `npm run register`. |
 
 ### src/config.js
 
@@ -548,8 +582,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `client` | Client | `src/index.js:45` | The one Discord client. |
-| `reconnects` | Events | `src/index.js:93` | Reconnect attempts per connection (shard ID) since it was lost: discord.js fires ShardReconnecting on every attempt — about twice a second while the network … |
+| `client` | Client | `src/index.js:46` | The one Discord client. |
+| `reconnects` | Events | `src/index.js:99` | Reconnect attempts per connection (shard ID) since it was lost: discord.js fires ShardReconnecting on every attempt — about twice a second while the network … |
 
 ### src/meson.js
 
@@ -592,16 +626,16 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `COLOR` | Shared helpers | `src/render.js:64` | Embed side-bar colours. |
-| `LIMITED_TAG` | Swap details embed | `src/render.js:105` | Ends the title of a details embed built from the relayer stand-in (`swap.limited`) — readSwapEmbed reads it back after a restart. |
-| `FIELD_MAX` | Swap details embed | `src/render.js:113` | Discord's limit on one embed field's value. |
-| `STEP_ORDER` | Swap details embed | `src/render.js:116` | The order steps are listed in the transaction hashes field; any other step goes last, in API order. |
-| `QUERY_WRONG_CHANNEL_MESSAGE` `export` | Plain-text messages | `src/render.js:234` | Private reply to /meson-query used outside the REPLY_CATEGORY_IDS categories. |
-| `CLOSING_SOON` `export` | Plain-text messages | `src/render.js:237` | Last line of a closing message once every swap in the ticket is finished. |
-| `OUTAGE_NOTICES` | Plain-text messages | `src/render.js:307` | The plain-text notices posted (once per ticket each) when Meson cannot answer after the quick retries; the message is still retried and answered as usual onc… |
-| `STATUS_EMOJI` | Wallet embeds | `src/render.js:320` | Status icon on each row of the wallet list; any status not here — Requesting, Posted, Bonded, Locked — gets ⚪, and a stuck Releasing swap gets 🔴. |
-| `ROWS_PER_EMBED` | Wallet embeds | `src/render.js:346` | Rows per embed: Discord allows 25 fields per embed, one is "Checked", and ~150 chars per row keeps a message far below its 6000-character cap. |
-| `WALLET_ROW` | Recognising our own messages | `src/render.js:472` | A wallet-list row's heading (walletRowName: "1) 🟡 Releasing"). |
+| `COLOR` | Shared helpers | `src/render.js:66` | Embed side-bar colours. |
+| `LIMITED_TAG` | Swap details embed | `src/render.js:107` | Ends the title of a details embed built from the relayer stand-in (`swap.limited`) — readSwapEmbed reads it back after a restart. |
+| `FIELD_MAX` | Swap details embed | `src/render.js:115` | Discord's limit on one embed field's value. |
+| `STEP_ORDER` | Swap details embed | `src/render.js:118` | The order steps are listed in the transaction hashes field; any other step goes last, in API order. |
+| `QUERY_WRONG_CHANNEL_MESSAGE` `export` | Plain-text messages | `src/render.js:248` | Private reply to /meson-query used outside the REPLY_CATEGORY_IDS categories. |
+| `CLOSING_SOON` `export` | Plain-text messages | `src/render.js:251` | Last line of a closing message once every swap in the ticket is finished. |
+| `OUTAGE_NOTICES` | Plain-text messages | `src/render.js:323` | The plain-text notices posted (once per ticket each) when Meson cannot answer after the quick retries; the message is still retried and answered as usual onc… |
+| `STATUS_EMOJI` | Wallet embeds | `src/render.js:336` | Status icon on each row of the wallet list; any status not here — Requesting, Posted, Bonded, Locked — gets ⚪, and a stuck Releasing swap gets 🔴. |
+| `ROWS_PER_EMBED` | Wallet embeds | `src/render.js:362` | Rows per embed: Discord allows 25 fields per embed, one is "Checked", and ~150 chars per row keeps a message far below its 6000-character cap. |
+| `WALLET_ROW` | Recognising our own messages | `src/render.js:488` | A wallet-list row's heading (walletRowName: "1) 🟡 Releasing"). |
 
 ### src/ticket-state.js
 
@@ -615,3 +649,20 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | --- | --- | --- | --- |
 | `watchers` | Polling | `src/watch.js:56` | Every watched swap, keyed `${channelId}:${swapId}`: what a check round needs to re-check it, and when it is next due. |
 | `REFUSED_PAUSE_MS` `export` | Polling | `src/watch.js:63` | How long a swap waits after Discord refused a post (Missing Permissions…) before trying again: it stays followed in case access returns, without repeating th… |
+
+### src/website-offers.js
+
+| Constant | Section | Line | Purpose |
+| --- | --- | --- | --- |
+| `WEBSITE` | Reading the website | `src/website-offers.js:59` | Meson's website. |
+| `MIN_CHAINS` | Reading the website | `src/website-offers.js:62` | Fewer chains than this means the config was misread, not that Meson dropped the rest (21 on 2026-12-28). |
+| `MENU_FILTER` | Reading the website | `src/website-offers.js:65` | The From / To menu's filter in the page's code: token indexes never listed, then the name of the hide rule it calls. |
+| `OFFERS_FILE` | The record | `src/website-offers.js:153` | Where the record is kept. |
+| `KEEP_YEARS` | The record | `src/website-offers.js:156` | How long entries are kept: two years, about 2.6 MB. |
+| `SENT_BEFORE_DEADLINE_MS` | Was a swap started on the website? | `src/website-offers.js:231` | How long before its deadline a swap is sent (90–105 minutes on 2026-12-28) — dates a swap whose request time is not known. |
+| `ENTRY_COVERS_MS` | Was a swap started on the website? | `src/website-offers.js:234` | An entry this much older than the swap no longer shows what the website offered when it was sent (the bot was off for days). |
+| `PROBABLE_MS` | Was a swap started on the website? | `src/website-offers.js:237` | A swap sent at most this long before the record starts was probably sent to the same website; for an older one nothing can be said. |
+| `READ_EVERY_MS` | When the website is checked | `src/website-offers.js:275` | How often the website is read: hourly, so a chain Meson adds or drops is noticed soon, and a failed read does not cost the day its entry. |
+| `EXTRA_CHECK_GAP_MS` | When the website is checked | `src/website-offers.js:278` | At most one extra read per this long because of swaps, so an unreachable website cannot slow down every post. |
+| `CHECK_WAIT_MS` | When the website is checked | `src/website-offers.js:281` | How long a post waits for that read; the read carries on without it. |
+| `siteCheck` | When the website is checked | `src/website-offers.js:284` | Last read of the website: when it started, and the read in progress. |
