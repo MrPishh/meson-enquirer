@@ -1,7 +1,7 @@
 /**
  * Restart recovery: rebuilds every open ticket from the bot's own messages in it, so a restart drops no follow-up.
  *
- * Ticket state is in memory only (ticket-state.js, watch.js), but Discord already holds what it described: each swap's details embed (its swap ID, in posting order = its "#n", and whether it shows limited details) and the ⏳ / 🔎 / ✅ / ↩️ replies to it, wallet embeds (a numbered list also names the swaps it follows: its rows stay in step with them, and one it never got to post is posted now), ❓ replies and outage notices.
+ * Ticket state is in memory only (ticket-state.js, watch.js), but Discord already holds what it described: each swap's details embed (its swap ID, in posting order = its "#n", and whether it shows limited details) and the ⏳ / 🔎 / ✅ / ↩️ replies to it, wallet embeds (a numbered list also names the swaps it follows: its rows stay in step with them, and one it never got to post is posted now), ❓ replies, 📥 deposit notices (one whose swap is not in the ticket yet is checked for again) and outage notices.
  * On startup each ticket channel's history is read, the ticket rebuilt, and every unfinished swap re-checked and followed again (watchSwap `resumed`: no second ⏳; a swap that finished while the bot was down gets its closing message now, and one that became stuck its 🔎).
  * Messages posted after the bot's last message — missed while it was down — are then handled as if they had just arrived (admitMessage).
  * Live messages for a ticket wait in its queue until its recovery is done, so none is handled against an empty ticket.
@@ -20,10 +20,10 @@
 
 import { config } from './config.js'
 import { getSwaps, SWAP_BATCH_SIZE } from './meson.js'
-import { readSwapEmbed, readWalletEmbed, readWalletRows, readToldValues, followUpKind, outageNoticeKind } from './render.js'
+import { readSwapEmbed, readWalletEmbed, readWalletRows, readToldValues, readDepositMessage, followUpKind, outageNoticeKind } from './render.js'
 import { getTicket, forgetTicket, rememberSwap } from './ticket-state.js'
 import { watchSwap, syncFollowUps, syncWalletList, stopWatchingChannel } from './watch.js'
-import { admitMessage, postWalletRows, retryDelay, worthRetrying } from './tickets.js'
+import { admitMessage, postWalletRows, followDeposit, retryDelay, worthRetrying } from './tickets.js'
 import { canReply, CHANNEL_GONE } from './discord-util.js'
 
 // =============================================================================
@@ -127,6 +127,7 @@ async function recoverTicket (t, channel) {
   const addresses = new Set()
   let list = null // the wallet list whose swaps the ticket follows (numbered rows): { address, messages, swapIds, open } — `open` while its next part may still follow
   const followUps = new Map() // details message ID → { processing, support, outcome }
+  const deposits = []
   let lastOwn = -1
   history.forEach((m, i) => {
     // /meson-query answers are not part of the ticket's own flow.
@@ -144,6 +145,8 @@ async function recoverTicket (t, channel) {
       list.swapIds.push(...rows)
     } else if (list) list.open = false
     for (const value of readToldValues(m)) t.told.add(value.toLowerCase())
+    const deposit = readDepositMessage(m.content)
+    if (deposit) deposits.push({ ...deposit, message: m })
     // An outage notice already posted is not posted again if Meson is still down after the restart.
     const outage = outageNoticeKind(m.content)
     if (outage) t.outageNotes.add(outage)
@@ -156,7 +159,7 @@ async function recoverTicket (t, channel) {
   const missed = history.filter((m, i) => m.author.id !== me && (i > lastOwn || m.createdTimestamp >= STARTED_AT))
   // Before the early return: a ticket showing only a wallet list must not get that list again when the wallet is pasted after a restart.
   for (const a of addresses) t.addresses.add(a)
-  if (!found.length && !missed.length && !list) return
+  if (!found.length && !missed.length && !list && !deposits.length) return
 
   // Re-check every swap, together (one request per SWAP_BATCH_SIZE) — with the wallet list's swaps whose details embed was never posted (the bot stopped half-way); one Meson no longer knows is dropped (logged).
   const unposted = (list?.swapIds ?? []).filter((id) => !found.some((f) => f.swapId === id))
@@ -185,6 +188,10 @@ async function recoverTicket (t, channel) {
     processingOwed: f.limited && !followUps.get(f.message.id),
   }))
   for (const e of t.swaps) rememberSwap(t, e.latest)
+  // Deposits Meson had not registered: still waiting, unless their swap was posted since.
+  const settled = (d) => t.known.has(d.encoded) || t.known.has(d.hash.toLowerCase())
+  t.deposits = deposits.filter((d) => !settled(d))
+  for (const d of deposits) if (settled(d)) t.known.add(d.hash.toLowerCase())
   // Row n of the list is swap #n; a row Meson no longer knows leaves the list as it was (syncWalletList needs every row).
   if (list) {
     const pending = new Map(unposted.filter((id) => latestById.has(id)).map((id) => [id, latestById.get(id)]))
@@ -198,6 +205,7 @@ async function recoverTicket (t, channel) {
   for (const e of t.swaps) {
     await watchSwap(t, e, { resumed: true }).catch((err) => console.error(`#${channel.name}: resuming ${e.swapId} failed —`, err.message))
   }
+  for (const d of t.deposits) followDeposit(t, d)
   // The wallet list: post the swaps it never got to (a failure is finished by the next message — handleTicketMessage), then its rows as they are now.
   if (t.wallet) {
     if (t.wallet.pending.size) await postWalletRows(t).catch((err) => console.error(`#${channel.name}: posting the wallet list's swaps failed —`, err.message))

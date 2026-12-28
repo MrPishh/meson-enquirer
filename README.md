@@ -6,9 +6,9 @@ L52   Settings
 L117  Checking it works without Discord
 L131  What the user can paste
 L142  Behaviour in a ticket
-L164  Maintenance
-L176  For developers
-L185  License
+L165  Maintenance
+L177  For developers
+L186  License
 end of contents -->
 
 Meson Enquirer is a Discord bot for a Meson support server.
@@ -151,9 +151,10 @@ Some chains' values look alike (a Sui hash looks like a Solana wallet, a Sui wal
 - **Transaction hashes:** one entry per step, in process order, with the latest hash — failed attempts next to a successful one are not listed (they stay on the explorer); a step that has only failed so far is marked "(failed)". The release reads releasing → releasing (confirming) → released.
 - **Live updates.** The details embed is edited in place as the status changes (timing: the `SWAP_WATCH_*` settings).
 - **Network notice.** While a swap is unfinished and Meson can't reach its source or destination chain, the details embed says so ("⚠️ Network notice — Arbitrum is having network problems right now, which can delay this swap."). It goes away by itself once the chain is healthy again.
-- **Wallet only.** If no swap is found and the ticket shows none yet, the bot lists the wallet's unfinished swaps (limits: the `ADDRESS_*` settings) in one embed — each row is its number, status and linked swap ID (`1) 🟡 Releasing`). It then replies to that list with each swap's details embed (Swap #1, #2, … matching the rows) and follows every one like a pasted swap, ⏳ / 🔎 / ✅ / ↩️ included. The list is edited as they move: a finished row shows 🟢 or ↩️ and the title counts what is still open ("1 of 2", then "All Meson swaps for this wallet are now finished"). If there are none it says so, and that it only checked Meson swaps. A wallet that has never used Meson gets no reply at all: the server also supports other projects whose forms ask for a wallet, and people do not always pick the right ticket category. A wallet pasted after a swap is shown is ignored.
+- **Wallet only.** If no swap is found and the ticket shows none yet, the bot lists the wallet's unfinished swaps (limits: the `ADDRESS_*` settings) in one embed — each row is its number, status and linked swap ID (`1) 🟡 Releasing`). It then replies to that list with each swap's details embed (Swap #1, #2, … matching the rows) and follows every one like a pasted swap, ⏳ / 🔎 / ✅ / ↩️ included. The list is edited as they move: a finished row shows 🟢 or ↩️ and the title counts what is still open ("1 of 2", then "All Meson swaps for this wallet are now finished"). If there are none it says so, and that it only checked Meson swaps. A wallet that has never used Meson gets no reply at all: the server also supports other projects whose forms ask for a wallet, and people do not always pick the right ticket category. A wallet pasted after a swap is shown is ignored, and so is Meson's own contract address (its swaps are other people's).
 - **No repeats.** A swap, wallet or unknown value pasted again gets no second reply in that ticket, also after a restart.
 - **Not found.** If the user pastes something swap-shaped that Meson does not know, the bot says so, once per value (it still looks the value up each time, in case the swap has appeared since). The form never gets this reply — Ticket Tool embeds are full of Discord IDs and other hex-ish noise.
+- **Sent, but unknown to Meson.** Before saying "couldn't find", the bot checks whether a transaction hash is a deposit to Meson's contract, on every EVM chain Meson lists and on Tron, Solana, Sui and Bitcoin (not CKB). Chains of these kinds that Meson adds later are included by themselves within about an hour; a new kind of chain is logged as a warning (`!! deposits on … cannot be checked`), as it needs its own reader. If it is, the ticket gets a 📥 notice instead — amount, chains, hash and encoded swap for staff to pass on to Meson (a Bitcoin payment shows only amount and hash) — also when the hash is only in the form. The bot keeps checking, and posts and follows the swap as usual once Meson registers it (also after a restart).
 - **Meson's explorer down: limited details.** If the explorer can't be reached but Meson's relayer knows the swap, the ticket gets the details embed titled "Status unavailable (limited details)" — chains, amounts and the transactions found so far, but no status (the relayer cannot confirm one, so nothing ever says Done early), wallets or request time. The ⏳ / 🔎 / closing message wait until the explorer is back; then the embed is replaced with the normal one and the usual replies follow. A wallet address has no stand-in.
 - **Meson down: one notice per ticket.** If a wallet's swaps can't be read, the ticket is told once to share a transaction hash, swap ID or explorer link instead (FreeTech tickets get this too while it lasts, as the bot can't tell them apart then); if a user's swap ID, hash or link can't be looked up at all, they are told once that the details will follow when Meson is back. Neither is repeated, also after a restart.
 - **Meson down never loses a ticket.** If Meson can't be reached or rejects requests, the bot keeps retrying (the `TICKET_RETRY_*` settings) until the ticket is answered, and keeps following posted swaps through the outage. It stops only when the ticket is closed or Discord refuses the bot's post (e.g. missing permissions); a swap is followed until it completes or its ticket is closed.
@@ -185,4 +186,4 @@ If `Unknown chain (0x…)` or `token#34` stays on a swap, look for `!! could not
 ## License
 
 [MIT](LICENSE) — anyone may use, copy, modify and share it, as long as the license notice is kept.
-Not affiliated with Meson; it only reads Meson's public endpoints (explorer, relayer, chain health).
+Not affiliated with Meson; it only reads Meson's public endpoints (explorer, relayer, chain health) and public blockchain nodes.

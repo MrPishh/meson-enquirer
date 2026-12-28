@@ -7,8 +7,8 @@
  *  - explorer.meson.fi/api/v1/swap/<swapId>         one swap's addresses, fees, timestamps and encoded swap.
  *  - explorer.meson.fi/api/v1/swap/<id>,<id>,…      the same for up to 20 swaps in one request (undocumented; getSwaps falls back to single lookups if it stops working).
  *  - explorer.meson.fi/api/v1/address/<addr>/swap   every swap an address took part in (either side), paginated with ?page=&size=, same record shape as the single-swap endpoint.
- *  - relayer.meson.fi/api/v1/swap/<id>, ?hash=      Meson's documented API — only a stand-in while the explorer is down (lookupOnRelayer; below).
- *  - rpcs.meson.fi/                                 Meson's view of every chain's RPC nodes — only for the ⚠️ network notice (a hint; failures are ignored).
+ *  - relayer.meson.fi/api/v1/swap/<id>, ?hash=      Meson's documented API — only a stand-in while the explorer is down (lookupOnRelayer; below). deposit.js reads its /api/v1/list.
+ *  - rpcs.meson.fi/                                 Meson's view of every chain's RPC nodes — for the ⚠️ network notice (a hint; failures are ignored) and, in deposit.js, the nodes a deposit is looked up on.
  *
  * The *documented* relayer endpoints (relayer.meson.fi/api/v1/swap?hash= and /api/v1/swap/<id>) give event hashes, chains, tokens and amounts but no wallet addresses, failed attempts, pending flags or request time, and there is no address-history endpoint — not enough for the details embed or the explorer's exact status.
  * So swap data comes from the explorer API, and the relayer is only a stand-in while the explorer is down: lookupSwap then returns a `limited` view from it (no wallets or request time; its status is a guess the embed does not show), which the watch replaces with the full one once the explorer answers again.
@@ -74,11 +74,11 @@ import { chainName, chainId, tokenSymbol, txUrl, addressUrl, isKnownPair, fetchL
 /** Base URL of the Meson explorer — every explorer API call and swap link uses it (the wallet embed's link in render.js spells it out). */
 export const EXPLORER = 'https://explorer.meson.fi'
 
-/** Base URL of Meson's documented relayer API — a separate host, used only while the explorer is down (lookupOnRelayer). */
-const RELAYER = 'https://relayer.meson.fi'
+/** Base URL of Meson's documented relayer API — a separate host, used for swaps only while the explorer is down (lookupOnRelayer), and for its list of contract addresses (deposit.js). */
+export const RELAYER = 'https://relayer.meson.fi'
 
 /** User-Agent sent with every request. */
-const UA = 'meson-ticket-bot'
+export const UA = 'meson-ticket-bot'
 
 /** A wait of about `ms`, randomly up to JITTER_PERCENT shorter or longer — every repeated request to Meson goes through it, so they never come at a fixed beat while averaging the same rate. */
 export const jitter = (ms) => Math.round(ms * (1 + (Math.random() * 2 - 1) * config.jitterPercent / 100))
@@ -376,7 +376,7 @@ function usesUnknownName (raw) {
  * Before showing swaps: if any uses an unknown chain or token, read the live table first, so the embed names it correctly the first time.
  * If it is still unknown afterwards, the embed shows `Unknown chain (0x…)` / `token#NN` rather than a guess, and a warning is logged.
  */
-async function ensureNamesKnown (raws) {
+export async function ensureNamesKnown (raws) {
   const unknown = raws.filter(usesUnknownName)
   if (!unknown.length || Date.now() - presetRead.at < UNKNOWN_REFRESH_GAP_MS) return
   let timer
@@ -398,7 +398,7 @@ export function startPresetRefresh () {
 // =============================================================================
 
 /** Meson's own status of every chain's RPC nodes (public, no key): `{data: {<chainId>: [{healthy, latency, …}]}}`. */
-const RPCS = 'https://rpcs.meson.fi/'
+export const RPCS = 'https://rpcs.meson.fi/'
 
 /** Last chain health check: when, and which chain IDs had no healthy node. */
 let health = { at: 0, troubled: new Set(), pending: null }

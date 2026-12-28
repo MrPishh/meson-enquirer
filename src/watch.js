@@ -60,14 +60,14 @@ let roundTimer = null
 let roundRunning = false
 
 /** How long a swap waits after Discord refused a post (Missing Permissions…) before trying again: it stays followed in case access returns, without repeating the refusal every check. */
-const REFUSED_PAUSE_MS = 60 * 60 * 1000
+export const REFUSED_PAUSE_MS = 60 * 60 * 1000
 
 /** Anything that should cause an embed edit: status (and whether it is stuck), each event's state, the network notice, the chain and token names (a chain or token that was unknown when posted gets its name once the live table has it), and whether it came from the relayer stand-in (replaced by the full details once the explorer is back). */
 const fingerprint = (swap) =>
   [swap.status.label + swap.status.star + (swap.status.stuck ? ':stuck' : ''), ...swap.events.map((e) => `${e.name}:${e.pending}`), `notice:${swap.troubledChains.join(',')}`, `names:${swap.from.chain}/${swap.from.token}/${swap.to.chain}/${swap.to.token}`, swap.limited ? 'limited' : 'full'].join('|')
 
 /** Poll fast while a swap is likely to move, then back off (the SWAP_WATCH_* settings) — never stopping. */
-function watchDelay (ageMs) {
+export function watchDelay (ageMs) {
   if (ageMs < config.watchSlowerAfterMs) return config.watchIntervalMs
   if (ageMs < config.watchSlowestAfterMs) return config.watchSlowerIntervalMs
   if (ageMs < config.watchLongAfterMs) return config.watchSlowestIntervalMs
@@ -306,7 +306,7 @@ export const detailsEmbed = (t, entry, sourceNote = 'auto-detected from this tic
 
 /**
  * Bring a swap's ⏳, 🔎 and closing message in line with the ticket as it is now: its "Swap #n", the 🔎's reason, and whether "ticket will be closed soon" still holds.
- * Called for the earlier swaps whenever a new one is posted (postSwap), and after each send in case a swap arrived meanwhile; edits only what changed, silently.
+ * Called for the earlier swaps whenever a new one is posted (postSwap) or a deposit notice is (showDeposit), and after each send in case a swap arrived meanwhile; edits only what changed, silently.
  * @param {import('./ticket-state.js').Ticket} t
  * @param {import('./ticket-state.js').SwapEntry} entry
  */

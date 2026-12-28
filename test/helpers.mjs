@@ -9,12 +9,12 @@
 // L52     swapId()
 // L55     encodedSwap()
 // L64     json()
-// L78     stubMeson()
-// L95   Fake Discord
-// L100    sleep()
-// L103    makeWorld()
-// L139    refusal()
-// L142    texts()
+// L79     stubMeson()
+// L97   Fake Discord
+// L102    sleep()
+// L105    makeWorld()
+// L141    refusal()
+// L144    texts()
 // ----- end of contents -----
 
 import { readFileSync } from 'node:fs'
@@ -73,19 +73,21 @@ export const json = (body, status = 200) => new Response(JSON.stringify(body), {
  * @param {string[]} [world.distant] swap IDs whose deadline is a day away
  * @param {string[]} [world.old] swap IDs requested three days ago (checked only every SWAP_WATCH_LONG_INTERVAL_MINUTES)
  * @param {object[]} [world.walletSwaps] raw swap records every wallet has (default: none, a wallet that has never used Meson)
+ * @param {Record<string, string>} [world.encoded] a swap's own encoded swap, by swap ID (default: a made-up one)
  * @returns {{requests: number}} a live count of swap requests
  */
-export function stubMeson ({ events = {}, search = {}, bad = [], overdue = [], distant = [], old = [], walletSwaps = [] } = {}) {
+export function stubMeson ({ events = {}, search = {}, bad = [], overdue = [], distant = [], old = [], walletSwaps = [], encoded = {} } = {}) {
   const count = { requests: 0 }
   globalThis.fetch = async (url) => {
     const u = String(url)
     if (u.includes('rpcs.meson.fi')) return json({ data: {} })
+    if (u.endsWith('/api/v1/list')) return json({ result: [] })
     const q = u.match(/\/search\?q=(.+)$/)
     if (q) return search[decodeURIComponent(q[1])] ? json({ result: search[decodeURIComponent(q[1])] }) : json({ error: { message: 'Swap not found' } }, 404)
     if (u.includes('/address/')) return json({ result: { list: walletSwaps } })
     count.requests++
     const ids = u.match(/\/api\/v1\/swap\/(.+)$/)[1].split(/,|%2C/)
-    const records = ids.map((id) => swapRecord(id, events[id] ?? MOVING, bad.includes(id) ? 'garbage' : overdue.includes(id) ? encodedSwap({ deadlineIn: -86400 }) : distant.includes(id) ? encodedSwap({ deadlineIn: 86400 }) : undefined))
+    const records = ids.map((id) => swapRecord(id, events[id] ?? MOVING, bad.includes(id) ? 'garbage' : overdue.includes(id) ? encodedSwap({ deadlineIn: -86400 }) : distant.includes(id) ? encodedSwap({ deadlineIn: 86400 }) : encoded[id]))
     for (const r of records) if (old.includes(r._id)) r.created = new Date(Date.now() - 3 * 86400 * 1000).toISOString()
     return json({ result: ids.length > 1 ? records : records[0] })
   }
