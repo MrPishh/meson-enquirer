@@ -29,28 +29,28 @@
 // L271    outcomeKind()
 // L278    buildSwapNotFoundMessage()
 // L293    buildDepositMessage()
-// L305    OUTAGE_NOTICES
-// L311    buildOutageNotice()
-// L313  Wallet embeds
-// L318    STATUS_EMOJI
-// L330    walletRowName()
-// L339    walletRowValue()
-// L344    ROWS_PER_EMBED
-// L349    walletTitle()
-// L370    buildUnfinishedAddressEmbeds()
-// L415    relistWalletEmbeds()
-// L434  Not-found embed
-// L439    buildNotFoundEmbed()
-// L454  Recognising our own messages
-// L461    readSwapEmbed()
-// L467    readWalletEmbed()
-// L470    WALLET_ROW
-// L473    readWalletRows()
-// L484    readToldValues()
-// L492    readDepositMessage()
-// L498    outageNoticeKind()
-// L501    readOutcomeKind()
-// L508    followUpKind()
+// L307    OUTAGE_NOTICES
+// L313    buildOutageNotice()
+// L315  Wallet embeds
+// L320    STATUS_EMOJI
+// L332    walletRowName()
+// L341    walletRowValue()
+// L346    ROWS_PER_EMBED
+// L351    walletTitle()
+// L372    buildUnfinishedAddressEmbeds()
+// L417    relistWalletEmbeds()
+// L436  Not-found embed
+// L441    buildNotFoundEmbed()
+// L456  Recognising our own messages
+// L463    readSwapEmbed()
+// L469    readWalletEmbed()
+// L472    WALLET_ROW
+// L475    readWalletRows()
+// L486    readToldValues()
+// L494    readDepositMessage()
+// L500    outageNoticeKind()
+// L503    readOutcomeKind()
+// L510    followUpKind()
 // ----- end of contents -----
 
 import { EmbedBuilder } from 'discord.js'
@@ -286,16 +286,18 @@ export function buildSwapNotFoundMessage (queries) {
 
 /**
  * Plain-text notice for a transaction Meson does not know although its contract received the deposit (deposit.js) — posted instead of "couldn't find".
- * The last line names the hash and the encoded swap (a Bitcoin payment has none), for staff to pass on to Meson and for readDepositMessage.
+ * Below it, for staff to pass on to Meson and for readDepositMessage: the hash, linked to the source chain's explorer (in <> so Discord adds no preview), and the encoded swap (a Bitcoin payment has none).
  * @param {Awaited<ReturnType<import('./deposit.js').findDeposit>>} deposit
  * @param {{updatesHere?: boolean}} [opts] `updatesHere`: the bot keeps checking, so the details follow by themselves
  */
-export function buildDepositMessage ({ hash, encoded, amount, token, from, to }, { updatesHere = false } = {}) {
+export function buildDepositMessage ({ hash, url, encoded, amount, token, from, to }, { updatesHere = false } = {}) {
   return [
     `📥 We found your deposit of **${amount} ${token}** on **${from}**${to ? ` (to **${to}**)` : ''}, but Meson hasn't registered the swap yet. ` +
       `Our support team will look into it${updatesHere ? ', and your swap details will be posted here as soon as it\'s registered' : ''}.`,
-    `-# Transaction: ${code(hash)}${encoded ? ` · Encoded swap: ${code(encoded)}` : ''}`,
-  ].join('\n')
+    '',
+    `**Source transaction:** ${url ? `[${hash}](<${url}>)` : code(hash)}`,
+    encoded ? `**Encoded swap:** ${code(encoded)}` : null,
+  ].filter((l) => l !== null).join('\n')
 }
 
 /**
@@ -488,10 +490,10 @@ export function readToldValues (message) {
   return [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1])
 }
 
-/** The deposit a 📥 notice of ours (buildDepositMessage) is about, or null for any other message. */
+/** The deposit a 📥 notice of ours (buildDepositMessage) is about, or null for any other message. Also reads the first layout ("-# Transaction: `…` · Encoded swap: `…`"), still up in older tickets. */
 export function readDepositMessage (content = '') {
-  const m = content.startsWith('📥') && content.match(/Transaction: `(\w+)`(?: · Encoded swap: `(0x[0-9a-f]{64})`)?/)
-  return m ? { hash: m[1], encoded: m[2] ?? null } : null
+  const hash = content.startsWith('📥') && content.match(/transaction:(?:\*\*)? [[`](\w+)[\]`]/i)?.[1]
+  return hash ? { hash, encoded: content.match(/Encoded swap:(?:\*\*)? `(0x[0-9a-f]{64})`/)?.[1] ?? null } : null
 }
 
 /** Which outage notice a plain-text message is ('wallet' or 'swap', buildOutageNotice), or null — so a restart does not post it to the ticket again. */

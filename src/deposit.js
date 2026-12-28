@@ -41,7 +41,7 @@
 import { config } from './config.js'
 import { forMeson, refreshPresets, ensureNamesKnown, RELAYER, RPCS, UA } from './meson.js'
 import { decodeEncodedSwap, formatAmount } from './decode.js'
-import { chainName, tokenSymbol, tableChains } from './presets.js'
+import { chainName, tokenSymbol, tableChains, txUrl } from './presets.js'
 
 // =============================================================================
 //   Requests and encodings
@@ -269,7 +269,7 @@ async function depositOn (chain, hash) {
  * The Meson deposit made by this transaction, or null. Never throws.
  * A hash does not say which chain it is on, so every chain it could be on is asked at once and the first deposit found is returned without waiting for the rest.
  * @param {string} query any swap-shaped or wallet-shaped value
- * @returns {Promise<{hash: string, encoded: string|null, amount: string, token: string, from: string, to: string|null}|null>} `encoded` and `to` are null for a Bitcoin payment, which does not carry them
+ * @returns {Promise<{hash: string, url: string|null, encoded: string|null, amount: string, token: string, from: string, to: string|null}|null>} `url` is its page on the source chain's explorer; `encoded` and `to` are null for a Bitcoin payment, which does not carry them
  */
 export async function findDeposit (query) {
   const hash = forMeson(query)
@@ -292,10 +292,11 @@ export async function findDeposit (query) {
       return null
     }
     const { chain, encoded, amount } = found
-    if (!encoded) return { hash, encoded, amount, token: chain.token, from: chainName(chain.key), to: null }
+    const url = txUrl(chain.key, hash)
+    if (!encoded) return { hash, url, encoded, amount, token: chain.token, from: chainName(chain.key), to: null }
     await ensureNamesKnown([{ _id: hash, encoded }]) // a token or chain added since the table was last read
     const swap = decodeEncodedSwap(encoded)
-    return { hash, encoded, amount: formatAmount(swap.amount), token: tokenSymbol(swap.inChain, swap.inToken), from: chainName(swap.inChain), to: chainName(swap.outChain) }
+    return { hash, url, encoded, amount: formatAmount(swap.amount), token: tokenSymbol(swap.inChain, swap.inToken), from: chainName(swap.inChain), to: chainName(swap.outChain) }
   } catch (err) {
     console.error(`deposit check for ${hash} failed —`, err.message)
     return null

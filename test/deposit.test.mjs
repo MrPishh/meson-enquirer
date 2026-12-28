@@ -9,8 +9,8 @@
 // L70     swapFromChain()
 // L73     stubChains()
 // L96   Finding a deposit
-// L153  In a ticket
-// L269  After a restart
+// L156  In a ticket
+// L272  After a restart
 // ----- end of contents -----
 
 import test, { afterEach } from 'node:test'
@@ -116,7 +116,10 @@ test('only a successful transaction in which Meson\'s contract logged a swap fro
   assert.equal(found.amount, '5')
   for (const c of ['2', '3', '4', '5', '6']) assert.equal(await findDeposit(h(c)), null, c)
   assert.equal(await findDeposit('5'.repeat(88)), null, 'a Solana signature is not asked about')
-  assert.deepEqual(readDepositMessage(buildDepositMessage(found)), { hash: h('1'), encoded })
+  const text = buildDepositMessage(found)
+  assert.ok(text.includes(`[${h('1')}](<https://arbiscan.io/tx/${h('1')}>)`), 'the hash links to the source chain\'s explorer')
+  assert.deepEqual(readDepositMessage(text), { hash: h('1'), encoded })
+  assert.deepEqual(readDepositMessage(`📥 We found it.\n-# Transaction: \`${h('1')}\` · Encoded swap: \`${encoded}\``), { hash: h('1'), encoded }, 'the first layout is still read')
 })
 
 test('Tron, Solana, Sui and Bitcoin deposits are read the way each chain records them', async () => {
@@ -145,7 +148,7 @@ test('Tron, Solana, Sui and Bitcoin deposits are read the way each chain records
   }
   assert.equal(await findDeposit(release), null, 'not the release on the receiving side')
   const btc = await findDeposit(btcHash)
-  assert.deepEqual(btc, { hash: btcHash, encoded: null, amount: '0.0019', token: 'BTC', from: 'Bitcoin', to: null })
+  assert.deepEqual(btc, { hash: btcHash, url: `https://mempool.space/tx/${btcHash}`, encoded: null, amount: '0.0019', token: 'BTC', from: 'Bitcoin', to: null })
   assert.deepEqual(readDepositMessage(buildDepositMessage(btc)), { hash: btcHash, encoded: null })
   assert.equal(await findDeposit(change), null, 'not a payment Meson made itself')
 })
