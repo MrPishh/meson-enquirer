@@ -187,7 +187,7 @@ async function handleTicketMessage (t, message, fromUser) {
 
   // "Couldn't find" only for the user's own message (the form embed is full of Discord IDs and other hex-ish noise) and only if nothing else resolved — candidates are fallbacks for one another.
   if (fromUser && untold.length && !foundAny) {
-    await sendOnce(message, { content: buildSwapNotFoundMessage(untold) })
+    await sendOnce(message, { content: buildSwapNotFoundMessage(untold) }, { what: 'not found' })
     markTold() // only once actually posted, so a retry still tells them
     console.log(`#${channel.name}: no swap for ${untold.join(', ')} — told the user`)
   }
@@ -257,7 +257,7 @@ async function showDeposit (t, message, query, fromUser) {
     if (!found.swap) {
       await confirmOffers(deposit.encoded)
       const payload = { content: buildDepositMessage(deposit, { updatesHere: config.watchIntervalMs > 0 }) }
-      const posted = await sendOnce(message, payload, { reply: fromUser })
+      const posted = await sendOnce(message, payload, { reply: fromUser, what: `deposit ${deposit.hash}` })
       const entry = { hash: deposit.hash, encoded: deposit.encoded, message: posted }
       t.deposits.push(entry)
       followDeposit(t, entry)

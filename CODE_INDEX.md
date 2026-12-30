@@ -22,7 +22,7 @@
 | `src/config.js` | 122 | Settings (18) | Every .env setting, parsed once. |
 | `src/decode.js` | 84 | Decoding (32) · Formatting (56) | Decoder for Meson's 32-byte "encoded swap". |
 | `src/deposit.js` | 305 | Requests and encodings (46) · Reading a transaction, per kind of chain (91) · Chains (184) · Deposit lookup (251) | Finds a deposit to Meson on its source chain when Meson itself does not know the swap. |
-| `src/discord-util.js` | 100 | Permission & member checks (22) · Message helpers (52) | Small Discord helpers shared by the ticket flow and the slash command. |
+| `src/discord-util.js` | 102 | Permission & member checks (22) · Message helpers (52) | Small Discord helpers shared by the ticket flow and the slash command. |
 | `src/explorer-check.js` | 130 | Fingerprint (28) · Fetching (59) · Schedule (98) | Watches the Meson explorer's own status function — the one `explorerStatus` (src/meson.js) is a line-for-line port of — and warns in the log when Meson chang… |
 | `src/extract.js` | 173 | Shared (32) · Swap identifiers (58) · Wallet addresses (120) | Pulls a Meson-lookupable identifier out of free-form text. |
 | `src/index.js` | 141 | Client (41) · Events (54) · Login (132) | Meson Enquirer — entry point. |
@@ -32,7 +32,7 @@
 | `src/render.js` | 532 | Shared helpers (61) · Swap details embed (91) · Plain-text messages (226) · Wallet embeds (331) · Not-found embed (452) · Recognising our own messages (472) | Everything the bot posts: swap details embed, wallet (unfinished swaps) embeds, the plain-text ⏳ / 🔎 / closing / "couldn't find" / deposit (📥) / outage mes… |
 | `src/ticket-state.js` | 101 | State (43) · Helpers (71) | Per-ticket memory. |
 | `src/tickets.js` | 382 | Entry point (39) · Message handling (104) · Posting (196) | Ticket auto-reply: reads Ticket Tool's form embed and the user's later messages, and posts each new swap they name (then hands it to watchSwap). |
-| `src/watch.js` | 424 | Polling (48) · Watch lifecycle (299) | Keeps a posted swap current until it completes or its ticket is closed. |
+| `src/watch.js` | 451 | Polling (51) · Watch lifecycle (326) | Keeps a posted swap current until it completes or its ticket is closed. |
 | `src/website-offers.js` | 324 | Reading the website (54) · The record (148) · Was a swap started on the website? (226) · When the website is checked (270) | Keeps a daily record of what Meson's website offers (chains, tokens, amount limits), so "was this supported when the user sent it?" can be answered later — M… |
 | `scripts/build-index.mjs` | 424 | Parsing (61) · Contents block (148) · Markdown Contents block (181) · CODE_INDEX.md (222) · Main (340) | Keeps the code's navigation aids line-accurate: the "Contents" block at the top of every source file, the heading Contents block of every long doc (README.md… |
 | `scripts/check-explorer.mjs` | 22 | — | `npm run check-explorer` — check from the terminal whether the Meson explorer's status function still matches our port (`explorerStatus` in src/meson.js), th… |
@@ -44,7 +44,7 @@
 | `scripts/refresh-presets.mjs` | 28 | Writing presets.json (15) | Rebuilds src/presets.json, the bot's starting chain and token table, from the live Meson Explorer bundle. |
 | `scripts/register-commands.mjs` | 21 | — | Registers the bot's slash commands (defined in src/commands.js). |
 | `scripts/stop-hook.mjs` | 78 | Working-tree fingerprint (21) · Hook (44) | Claude Code Stop hook (.claude/settings.json): when Claude is about to finish a turn, rebuild the index and run `build-index.mjs --check`; if docs or index h… |
-| `test/bot.test.mjs` | 861 | Helpers (35) · A failed post never ends a follow-up (54) · Restart recovery (121) · Status reason and support reply (222) · A bad record from Meson (406) · Values whose shape does not say what they are (435) · Swaps found through a wallet (676) | The bot's behaviour under failure and its status replies, each test fake-driven (see helpers.mjs); most were written for a fault found in the codebase audits… |
+| `test/bot.test.mjs` | 939 | Helpers (38) · A failed post never ends a follow-up (57) · Restart recovery (124) · Status reason and support reply (225) · A bad record from Meson (409) · Values whose shape does not say what they are (438) · Swaps found through a wallet (679) · Follow-ups Discord posted without confirming (865) | The bot's behaviour under failure and its status replies, each test fake-driven (see helpers.mjs); most were written for a fault found in the codebase audits… |
 | `test/bundle.test.mjs` | 98 | Helpers (19) · Followed swaps are checked together (33) | Checking every followed swap together (SWAP_WATCH_BUNDLE=true): an old swap, normally checked only every SWAP_WATCH_LONG_INTERVAL_MINUTES, comes along in the… |
 | `test/deposit.test.mjs` | 299 | Helpers (32) · Finding a deposit (96) · In a ticket (156) · After a restart (272) | A deposit that reached Meson's contract although Meson does not know the swap: the ticket gets the 📥 notice instead of "couldn't find", and the swap once Me… |
 | `test/helpers.mjs` | 156 | Settings (23) · Fake Meson (41) · Fake Discord (97) | Shared by the tests: fake settings (the real `.env` and token are never used) and small fake Discord and Meson stand-ins, so nothing here contacts a real ser… |
@@ -167,9 +167,9 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | `canReply` `export` | Permission & member checks | `src/discord-util.js:37` | Should the bot auto-reply here? |
 | `isStaff` `export` | Permission & member checks | `src/discord-util.js:47` | Does this member hold a STAFF_ROLE_IDS role? |
 | `messageText` `export` | Message helpers | `src/discord-util.js:57` | Every bit of text a message carries, including embeds (Ticket Tool's form). |
-| `quietReply` `export` | Message helpers | `src/discord-util.js:70` | Reply without pinging the author. |
-| `sendOnce` `export` | Message helpers | `src/discord-util.js:81` | Post in answer to a ticket message — as a quiet reply, or a plain send with `reply` false — in a way that is safe to repeat. |
-| `discordRefused` `export` | Message helpers | `src/discord-util.js:99` | Whether Discord refused the bot's request (a 4xx such as Missing Permissions): repeating it straight away would only repeat the refusal. |
+| `quietReply` | Message helpers | `src/discord-util.js:70` | Reply without pinging the author. |
+| `sendOnce` `export` | Message helpers | `src/discord-util.js:82` | Post in answer to a ticket message — as a quiet reply, or a plain send with `reply` false — in a way that is safe to repeat. |
+| `discordRefused` `export` | Message helpers | `src/discord-util.js:101` | Whether Discord refused the bot's request (a 4xx such as Missing Permissions): repeating it straight away would only repeat the refusal. |
 
 ### src/explorer-check.js
 
@@ -330,25 +330,27 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `fingerprint` | Polling | `src/watch.js:66` | Anything that should cause an embed edit: status (and whether it is stuck), each event's state, the network notice, the chain and token names (a chain or tok… |
-| `watchDelay` `export` | Polling | `src/watch.js:70` | Poll fast while a swap is likely to move, then back off (the SWAP_WATCH_* settings) — never stopping. |
-| `ageOf` | Polling | `src/watch.js:78` | How old a watched swap is: since it was requested (from Meson), or since the bot began watching it if that is unknown. |
-| `nextDue` | Polling | `src/watch.js:84` | When a just-checked swap is next due: by its age (watchDelay), or every SWAP_WATCH_LONG_INTERVAL_MINUTES once its closing message is up — a cancelled swap is… |
-| `scheduleRound` | Polling | `src/watch.js:87` | Plan the next check round, unless one is planned or running, or nothing is watched. |
-| `pickForRound` | Polling | `src/watch.js:96` | The watched swaps to check in a round starting at `now`: every one that is due, and with SWAP_WATCH_BUNDLE the others as well, soonest due first, as far as t… |
-| `runRound` | Polling | `src/watch.js:119` | One check round: every watched swap that is due (with SWAP_WATCH_BUNDLE, every watched swap that fits — pickForRound) is re-checked together — one Meson requ… |
-| `applyCheck` | Polling | `src/watch.js:151` | Act on one fresh look at a watched swap: edit the embed if it changed, then bring its replies in line — the closing message once it is finished (replaced if … |
-| `syncOutcome` | Polling | `src/watch.js:197` | Bring a swap's closing message in line with its status: post it once the swap is finished (Done / Released → ✅, Cancelled → ↩️). |
-| `postClosing` | Polling | `src/watch.js:227` | Post a swap's closing message and take down its ⏳ and 🔎. |
-| `postProcessing` | Polling | `src/watch.js:241` | Post a swap's ⏳ "being processed" reply. |
-| `withdrawProcessing` | Polling | `src/watch.js:250` | Remove a swap's ⏳ when it cannot be turned into the 🔎 (syncSupport): one is already up, or following is switched off and nothing would ever update it. |
-| `syncSupport` | Polling | `src/watch.js:261` | Bring a swap's status reply in line with its status: the ⏳ is edited into the 🔎 while the support team has to step in (silent, like every edit), reworded if… |
-| `stopWatch` | Polling | `src/watch.js:294` | End one watch (logged). |
-| `detailsEmbed` `export` | Watch lifecycle | `src/watch.js:304` | The details embed for a ticket's swap entry, with its "#n" if there are several. |
-| `syncFollowUps` `export` | Watch lifecycle | `src/watch.js:313` | Bring a swap's ⏳, 🔎 and closing message in line with the ticket as it is now: its "Swap #n", the 🔎's reason, and whether "ticket will be closed soon" still… |
-| `syncWalletList` `export` | Watch lifecycle | `src/watch.js:338` | Bring the ticket's wallet list (Ticket.wallet) in line with its swaps' latest statuses — "1) 🟢 Done", "Unfinished … 1 of 2" — editing (silently) only an emb… |
-| `watchSwap` `export` | Watch lifecycle | `src/watch.js:362` | Follow a just-posted swap: post its closing note if it is already finished; otherwise post its ⏳ (if it is moving normally) or 🔎 (if the support team has to… |
-| `stopWatchingChannel` `export` | Watch lifecycle | `src/watch.js:419` | Cancel every watch in a channel — called when a ticket channel is deleted. |
+| `fingerprint` | Polling | `src/watch.js:69` | Anything that should cause an embed edit: status (and whether it is stuck), each event's state, the network notice, the chain and token names (a chain or tok… |
+| `watchDelay` `export` | Polling | `src/watch.js:73` | Poll fast while a swap is likely to move, then back off (the SWAP_WATCH_* settings) — never stopping. |
+| `ageOf` | Polling | `src/watch.js:81` | How old a watched swap is: since it was requested (from Meson), or since the bot began watching it if that is unknown. |
+| `nextDue` | Polling | `src/watch.js:87` | When a just-checked swap is next due: by its age (watchDelay), or every SWAP_WATCH_LONG_INTERVAL_MINUTES once its closing message is up — a cancelled swap is… |
+| `scheduleRound` | Polling | `src/watch.js:90` | Plan the next check round, unless one is planned or running, or nothing is watched. |
+| `pickForRound` | Polling | `src/watch.js:99` | The watched swaps to check in a round starting at `now`: every one that is due, and with SWAP_WATCH_BUNDLE the others as well, soonest due first, as far as t… |
+| `runRound` | Polling | `src/watch.js:122` | One check round: every watched swap that is due (with SWAP_WATCH_BUNDLE, every watched swap that fits — pickForRound) is re-checked together — one Meson requ… |
+| `applyCheck` | Polling | `src/watch.js:154` | Act on one fresh look at a watched swap: edit the embed if it changed, then bring its replies in line — the closing message once it is finished (replaced if … |
+| `syncOutcome` | Polling | `src/watch.js:200` | Bring a swap's closing message in line with its status: post it once the swap is finished (Done / Released → ✅, Cancelled → ↩️). |
+| `postFollowUp` | Polling | `src/watch.js:230` | Reply to a swap's details embed with its status line (`slot` 'status': the ⏳ or 🔎) or its closing message ('closing'). |
+| `clearUnconfirmedStatus` | Polling | `src/watch.js:239` | Before a closing message: take down a ⏳ / 🔎 Discord may have posted without confirming it, which the bot would otherwise never remove. |
+| `postClosing` | Polling | `src/watch.js:253` | Post a swap's closing message and take down its ⏳ and 🔎. |
+| `postProcessing` | Polling | `src/watch.js:268` | Post a swap's ⏳ "being processed" reply. |
+| `withdrawProcessing` | Polling | `src/watch.js:277` | Remove a swap's ⏳ when it cannot be turned into the 🔎 (syncSupport): one is already up, or following is switched off and nothing would ever update it. |
+| `syncSupport` | Polling | `src/watch.js:288` | Bring a swap's status reply in line with its status: the ⏳ is edited into the 🔎 while the support team has to step in (silent, like every edit), reworded if… |
+| `stopWatch` | Polling | `src/watch.js:321` | End one watch (logged). |
+| `detailsEmbed` `export` | Watch lifecycle | `src/watch.js:331` | The details embed for a ticket's swap entry, with its "#n" if there are several. |
+| `syncFollowUps` `export` | Watch lifecycle | `src/watch.js:340` | Bring a swap's ⏳, 🔎 and closing message in line with the ticket as it is now: its "Swap #n", the 🔎's reason, and whether "ticket will be closed soon" still… |
+| `syncWalletList` `export` | Watch lifecycle | `src/watch.js:365` | Bring the ticket's wallet list (Ticket.wallet) in line with its swaps' latest statuses — "1) 🟢 Done", "Unfinished … 1 of 2" — editing (silently) only an emb… |
+| `watchSwap` `export` | Watch lifecycle | `src/watch.js:389` | Follow a just-posted swap: post its closing note if it is already finished; otherwise post its ⏳ (if it is moving normally) or 🔎 (if the support team has to… |
+| `stopWatchingChannel` `export` | Watch lifecycle | `src/watch.js:446` | Cancel every watch in a channel — called when a ticket channel is deleted. |
 
 ### src/website-offers.js
 
@@ -437,13 +439,15 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `closings` | Helpers | `test/bot.test.mjs:43` | The closing messages among what the bot posted. |
-| `follow` | Helpers | `test/bot.test.mjs:46` | Start following one swap whose details embed is `embed`. |
-| `ticketWithTwoSwaps` | Restart recovery | `test/bot.test.mjs:138` | A ticket whose two swaps were posted before a restart: two details embeds, each with its ⏳. |
-| `supports` | Status reason and support reply | `test/bot.test.mjs:233` | The 🔎 replies among what the bot posted. |
-| `restartable` | Values whose shape does not say what they are | `test/bot.test.mjs:530` | Make a world's history read as it does from Discord (embed fields readable, messages older than this process), so a test can restart the bot on it: forget th… |
-| `walletList` | Swaps found through a wallet | `test/bot.test.mjs:681` | The ticket's wallet list message, as it stands now. |
-| `detailsMessages` | Swaps found through a wallet | `test/bot.test.mjs:684` | The ticket's details-embed messages, in posting order. |
+| `closings` | Helpers | `test/bot.test.mjs:46` | The closing messages among what the bot posted. |
+| `follow` | Helpers | `test/bot.test.mjs:49` | Start following one swap whose details embed is `embed`. |
+| `ticketWithTwoSwaps` | Restart recovery | `test/bot.test.mjs:141` | A ticket whose two swaps were posted before a restart: two details embeds, each with its ⏳. |
+| `supports` | Status reason and support reply | `test/bot.test.mjs:236` | The 🔎 replies among what the bot posted. |
+| `restartable` | Values whose shape does not say what they are | `test/bot.test.mjs:533` | Make a world's history read as it does from Discord (embed fields readable, messages older than this process), so a test can restart the bot on it: forget th… |
+| `walletList` | Swaps found through a wallet | `test/bot.test.mjs:684` | The ticket's wallet list message, as it stands now. |
+| `detailsMessages` | Swaps found through a wallet | `test/bot.test.mjs:687` | The ticket's details-embed messages, in posting order. |
+| `loseConfirmation` | Follow-ups Discord posted without confirming | `test/bot.test.mjs:870` | Lose Discord's confirmation of the first message containing `text`. |
+| `up` | Follow-ups Discord posted without confirming | `test/bot.test.mjs:883` | The messages still up that contain `text`. |
 
 ### test/bundle.test.mjs
 
@@ -549,7 +553,7 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
 | `unconfirmed` | Message helpers | `src/discord-util.js:75` | Nonces of sendOnce posts that failed: the message may be up all the same. |
-| `CHANNEL_GONE` `export` | Message helpers | `src/discord-util.js:96` | Discord error codes meaning the channel is gone or we lost access to it. |
+| `CHANNEL_GONE` `export` | Message helpers | `src/discord-util.js:98` | Discord error codes meaning the channel is gone or we lost access to it. |
 
 ### src/explorer-check.js
 
@@ -649,8 +653,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `watchers` | Polling | `src/watch.js:56` | Every watched swap, keyed `${channelId}:${swapId}`: what a check round needs to re-check it, and when it is next due. |
-| `REFUSED_PAUSE_MS` `export` | Polling | `src/watch.js:63` | How long a swap waits after Discord refused a post (Missing Permissions…) before trying again: it stays followed in case access returns, without repeating th… |
+| `watchers` | Polling | `src/watch.js:59` | Every watched swap, keyed `${channelId}:${swapId}`: what a check round needs to re-check it, and when it is next due. |
+| `REFUSED_PAUSE_MS` `export` | Polling | `src/watch.js:66` | How long a swap waits after Discord refused a post (Missing Permissions…) before trying again: it stays followed in case access returns, without repeating th… |
 
 ### src/website-offers.js
 

@@ -10,12 +10,12 @@
 // L57     messageText()
 // L70     quietReply()
 // L75     unconfirmed
-// L81     sendOnce()
-// L96     CHANNEL_GONE
-// L99     discordRefused()
+// L82     sendOnce()
+// L98     CHANNEL_GONE
+// L101    discordRefused()
 // ----- end of contents -----
 
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { DiscordAPIError, PermissionFlagsBits } from 'discord.js'
 import { config } from './config.js'
 
@@ -65,10 +65,10 @@ export function messageText (message) {
 
 /**
  * Reply without pinging the author. If the message being replied to was deleted, Discord posts it as a normal message instead of failing.
- * discord.js repeats a request by itself when no answer comes; the nonce keeps Discord from posting that repeat a second time (sendOnce passes its own, which covers our retries too).
+ * Used through sendOnce, which keeps a repeat from posting it twice.
  */
-export function quietReply (message, payload) {
-  return message.reply({ nonce: randomBytes(12).toString('hex'), enforceNonce: true, ...payload, allowedMentions: { repliedUser: false }, failIfNotExists: false })
+function quietReply (message, payload) {
+  return message.reply({ ...payload, allowedMentions: { repliedUser: false }, failIfNotExists: false })
 }
 
 /** Nonces of sendOnce posts that failed: the message may be up all the same. */
@@ -76,14 +76,16 @@ const unconfirmed = new Set()
 
 /**
  * Post in answer to a ticket message — as a quiet reply, or a plain send with `reply` false — in a way that is safe to repeat.
- * When the connection drops, Discord can have posted a message without the bot hearing back, so the retry would post it twice. The nonce is made from the message answered and `what` is posted (default: the payload itself), so within a few minutes Discord answers a retry with the message already there, which is then edited to the current payload.
+ * When the connection drops, Discord can have posted a message without the bot hearing back, so the retry (ours, or discord.js's own repeat of a request that got no answer) would post it twice. The nonce is made from the message answered and `what` is posted (default: the payload itself), so within a few minutes Discord answers a retry with the message already there, which is then edited to the current payload.
+ * Discord forgets a nonce after those minutes, but it also sends the bot its own messages, nonce included (after a dropped connection too), so a retry first looks for the message among those received.
  */
 export async function sendOnce (message, payload, { reply = true, what = payload } = {}) {
   const nonce = createHash('sha256').update(JSON.stringify([message.id, what])).digest('hex').slice(0, 24) // Discord allows 25 characters
   const once = { ...payload, nonce, enforceNonce: true }
   let posted
   try {
-    posted = reply ? await quietReply(message, once) : await message.channel.send(once)
+    const received = unconfirmed.has(nonce) && message.channel.messages.cache.find((m) => m.nonce === nonce && m.author.id === message.client.user.id)
+    posted = received || (reply ? await quietReply(message, once) : await message.channel.send(once))
   } catch (err) {
     if (!discordRefused(err)) unconfirmed.add(nonce)
     throw err

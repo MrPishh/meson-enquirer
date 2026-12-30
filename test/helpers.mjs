@@ -101,16 +101,16 @@ export function stubMeson ({ events = {}, search = {}, bad = [], overdue = [], d
 /** Wait this many milliseconds. */
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** A fake server with one ticket channel. `posted` collects everything the bot sends; `lost.confirmations` = how many of the next messages are posted without the bot hearing back; `message` builds a message in the channel. */
+/** A fake server with one ticket channel. `posted` collects everything the bot sends; `lost.confirmations` = how many of the next messages are posted without the bot hearing back, `lost.nonces` = Discord has forgotten its nonces, `lost.received` = the bot has since been sent its own messages; `message` builds a message in the channel. */
 export function makeWorld (channelId) {
   const me = { id: 'BOT' }
   const client = { user: me, channels: { cache: new Map() }, guilds: { cache: new Map() } }
   const posted = []
-  const lost = { confirmations: 0 }
+  const lost = { confirmations: 0, nonces: false, received: false }
   let next = 1000
   // As on Discord: what the bot posts joins the channel's history, and a repeated enforced nonce gives back the message already there.
   const deliver = (fields, payload = fields) => {
-    const before = payload.enforceNonce && channel.history.find((h) => h.nonce === payload.nonce)
+    const before = payload.enforceNonce && !lost.nonces && channel.history.find((h) => h.nonce === payload.nonce)
     if (before) return before
     posted.push(payload)
     const sent = message(++next, me, fields)
@@ -139,7 +139,7 @@ export function makeWorld (channelId) {
     isThread: () => false, isTextBased: () => true, isVoiceBased: () => false,
     permissionsFor: () => ({ has: () => true }),
     send: async (payload) => deliver(payload),
-    messages: { fetch: async () => { const page = new Map(channel.history.map((m) => [m.id, m])); page.last = () => channel.history[0]; return page } },
+    messages: { cache: { find: (test) => lost.received ? channel.history.find((m) => !m.deleted && test(m)) : undefined }, fetch: async () => { const page = new Map(channel.history.map((m) => [m.id, m])); page.last = () => channel.history[0]; return page } },
   }
   const guild = { members: { me: { id: 'BOT' }, fetch: async () => {} }, channels: { cache: new Map([[channel.id, channel]]), fetchActiveThreads: async () => ({ threads: new Map() }) } }
   channel.guild = guild
