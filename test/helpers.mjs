@@ -13,8 +13,8 @@
 // L97   Fake Discord
 // L102    sleep()
 // L105    makeWorld()
-// L141    refusal()
-// L144    texts()
+// L152    refusal()
+// L155    texts()
 // ----- end of contents -----
 
 import { readFileSync } from 'node:fs'
@@ -101,22 +101,33 @@ export function stubMeson ({ events = {}, search = {}, bad = [], overdue = [], d
 /** Wait this many milliseconds. */
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** A fake server with one ticket channel. `posted` collects everything the bot sends; `message` builds a message in the channel. */
+/** A fake server with one ticket channel. `posted` collects everything the bot sends; `lost.confirmations` = how many of the next messages are posted without the bot hearing back; `message` builds a message in the channel. */
 export function makeWorld (channelId) {
   const me = { id: 'BOT' }
   const client = { user: me, channels: { cache: new Map() }, guilds: { cache: new Map() } }
   const posted = []
+  const lost = { confirmations: 0 }
   let next = 1000
+  // As on Discord: what the bot posts joins the channel's history, and a repeated enforced nonce gives back the message already there.
+  const deliver = (fields, payload = fields) => {
+    const before = payload.enforceNonce && channel.history.find((h) => h.nonce === payload.nonce)
+    if (before) return before
+    posted.push(payload)
+    const sent = message(++next, me, fields)
+    channel.history.push(sent)
+    if (lost.confirmations > 0) {
+      lost.confirmations--
+      throw new Error('Connect Timeout Error')
+    }
+    return sent
+  }
   const message = (id, author, fields = {}, hooks = {}) => {
     const m = {
       id: String(id), author, client, channel, channelId: channel.id, createdTimestamp: Date.now(), member: null, content: '', embeds: [], reference: null, ...fields,
       reply: async (payload) => {
         const failure = hooks.failReply?.()
         if (failure) throw failure
-        posted.push(payload)
-        const reply = message(++next, me, { ...payload, reference: { messageId: m.id } })
-        channel.history.push(reply) // as on Discord, what the bot posts becomes part of the channel's history
-        return reply
+        return deliver({ ...payload, reference: { messageId: m.id } }, payload)
       },
       edit: async (payload) => { Object.assign(m, payload); m.edits = (m.edits ?? 0) + 1; return m },
       delete: async () => { m.deleted = true },
@@ -127,14 +138,14 @@ export function makeWorld (channelId) {
     id: channelId, name: channelId, client, parentId: 'cat1', history: [],
     isThread: () => false, isTextBased: () => true, isVoiceBased: () => false,
     permissionsFor: () => ({ has: () => true }),
-    send: async (payload) => { posted.push(payload); const sent = message(++next, me, payload); channel.history.push(sent); return sent },
+    send: async (payload) => deliver(payload),
     messages: { fetch: async () => { const page = new Map(channel.history.map((m) => [m.id, m])); page.last = () => channel.history[0]; return page } },
   }
   const guild = { members: { me: { id: 'BOT' }, fetch: async () => {} }, channels: { cache: new Map([[channel.id, channel]]), fetchActiveThreads: async () => ({ threads: new Map() }) } }
   channel.guild = guild
   client.channels.cache.set(channel.id, channel)
   client.guilds.cache.set('guild', guild)
-  return { me, client, channel, posted, message, user: { id: 'USER', bot: false } }
+  return { me, client, channel, posted, lost, message, user: { id: 'USER', bot: false } }
 }
 
 /** A Discord refusal (Missing Permissions). */

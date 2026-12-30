@@ -43,7 +43,7 @@ import { config } from './config.js'
 import { getSwaps, isFinished, SWAP_BATCH_SIZE, jitter } from './meson.js'
 import { buildSwapEmbed, buildOutcomeMessage, buildProcessingMessage, buildSupportMessage, relistWalletEmbeds, outcomeKind, readOutcomeKind, CLOSING_SOON } from './render.js'
 import { rememberSwap, serialOf, outcomeOpts } from './ticket-state.js'
-import { quietReply, CHANNEL_GONE, discordRefused } from './discord-util.js'
+import { quietReply, sendOnce, CHANNEL_GONE, discordRefused } from './discord-util.js'
 
 // =============================================================================
 //   Polling
@@ -225,7 +225,7 @@ async function syncOutcome (t, entry, channel) {
  * Kept on the entry so a later swap can renumber it / drop its "closed soon" (syncFollowUps).
  */
 async function postClosing (t, entry, text) {
-  entry.outcome = await quietReply(entry.message, { content: text })
+  entry.outcome = await sendOnce(entry.message, { content: text })
   // Staff may have deleted them already — not an error.
   await entry.processing?.delete().catch(() => {})
   entry.processing = null

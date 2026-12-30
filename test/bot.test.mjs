@@ -771,6 +771,81 @@ test('a wallet list whose first swap fails to post is finished on the retry, wit
   assert.ok(!texts(world.posted).some((x) => x.startsWith('❓')), 'the list already named the value')
 })
 
+test('a wallet list Discord posted without confirming is not posted again, and its swaps still follow it', async () => {
+  const wallet = '0x' + 'e5'.repeat(20)
+  const a = swapId('a')
+  const b = swapId('b')
+  stubMeson({ events: { [a]: MOVING, [b]: MOVING }, overdue: [a, b], walletSwaps: [swapRecord(a, MOVING), swapRecord(b, MOVING)] })
+  const world = makeWorld('w14')
+  world.lost.confirmations = 1
+  onTicketMessage(world.message(140, { id: 'TICKETTOOL', bot: true }, { embeds: [{ description: `Wallet: ${wallet}` }] }))
+  await sleep(2000) // the retry (TICKET_RETRY_SECONDS)
+  assert.equal(world.posted.filter((p) => p.embeds?.[0]?.data?.url?.includes('/address/')).length, 1, 'one list')
+  const list = walletList(world)
+  const details = detailsMessages(world)
+  assert.deepEqual(details.map((m) => m.reference?.messageId), [list.id, list.id], 'each swap a reply to the list, without waiting for the user')
+  const notes = world.channel.history.filter((m) => m.content.startsWith('🔎'))
+  assert.deepEqual(notes.map((m) => m.reference?.messageId), details.map((m) => m.id), 'each with its own help message')
+})
+
+test('a swap Discord posted without confirming is not posted again by the retry', async () => {
+  const id = swapId('c')
+  const events = { [id]: MOVING }
+  stubMeson({ events, search: { [id]: { swapId: id } } })
+  const world = makeWorld('w15')
+  world.lost.confirmations = 1
+  onTicketMessage(world.message(150, world.user, { content: id }))
+  await sleep(300)
+  assert.equal(detailsMessages(world)[0].embeds[0].data.title, 'Meson swap — Bonded')
+  events[id] = DONE // changes before the retry
+  await sleep(1700)
+  assert.equal(detailsMessages(world).length, 1)
+  assert.equal(detailsMessages(world)[0].embeds[0].data.title, 'Meson swap — Done', 'brought up to date')
+  assert.equal(closings(world.posted).length, 1)
+})
+
+test('a wallet list that changed before the retry is brought up to date, and the bot works on the edited copy', async () => {
+  const wallet = '0x' + 'e6'.repeat(20)
+  const a = swapId('e')
+  const b = swapId('f')
+  const events = { [a]: MOVING, [b]: MOVING }
+  stubMeson({ events, walletSwaps: [swapRecord(a, MOVING), swapRecord(b, MOVING)] })
+  const world = makeWorld('w17')
+  world.lost.confirmations = 1
+  onTicketMessage(world.message(170, world.user, { content: wallet }))
+  await sleep(300)
+  // Like discord.js: an edit gives back a changed copy and leaves the message it was called on as it was.
+  const list = walletList(world)
+  let edited
+  list.edit = async (payload) => (edited = { ...list, ...payload })
+  events[a] = DONE // so it is no longer listed
+  await sleep(1700)
+  assert.equal(edited.embeds[0].data.title, 'Unfinished Meson swaps for this wallet: 1')
+  assert.equal(getTicket('w17').wallet.messages[0], edited)
+  assert.equal(detailsMessages(world).length, 1)
+})
+
+test('after a restart, a swap that was posted twice is followed on the copy with the replies', async () => {
+  const id = swapId('d')
+  stubMeson({ events: { [id]: MOVING }, overdue: [id] })
+  const world = makeWorld('w16')
+  const restart = restartable(world)
+  const embeds = [buildSwapEmbed((await getSwaps([id])).get(id), {})]
+  const first = world.message(160, world.me, { embeds })
+  const second = world.message(161, world.me, { embeds })
+  const note = world.message(162, world.me, { content: '🔎 Sorry for the delay', reference: { messageId: second.id } })
+  world.channel.history = [first, second, note]
+  await restart()
+  assert.equal(world.posted.length, 0, 'no second 🔎')
+  assert.equal(getTicket('w16').swaps.length, 1)
+  assert.equal(getTicket('w16').swaps[0].message.id, second.id)
+
+  note.reference = { messageId: first.id }
+  await restart()
+  assert.equal(world.posted.length, 0, 'also when the first copy has them')
+  assert.equal(getTicket('w16').swaps[0].message.id, first.id)
+})
+
 test('a re-listed wallet embed sends back only what the bot set, not the read-only keys Discord adds', async () => {
   const id = swapId('3')
   stubMeson({ events: { [id]: DONE } })

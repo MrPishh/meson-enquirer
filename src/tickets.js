@@ -22,8 +22,8 @@
 // L246    showDeposit()
 // L278    followDeposit()
 // L310    noteOutage()
-// L328    postWalletSwaps()
-// L372    postWalletRows()
+// L326    postWalletSwaps()
+// L371    postWalletRows()
 // ----- end of contents -----
 
 import { config } from './config.js'
@@ -34,7 +34,7 @@ import { buildSwapEmbed, buildUnfinishedAddressEmbeds, buildSwapNotFoundMessage,
 import { getTicket, rememberSwap, settleDeposit } from './ticket-state.js'
 import { watchSwap, watchDelay, detailsEmbed, syncFollowUps, REFUSED_PAUSE_MS } from './watch.js'
 import { confirmOffers } from './website-offers.js'
-import { canReply, isStaff, messageText, quietReply, CHANNEL_GONE, discordRefused } from './discord-util.js'
+import { canReply, isStaff, messageText, sendOnce, CHANNEL_GONE, discordRefused } from './discord-util.js'
 
 // =============================================================================
 //   Entry point
@@ -187,7 +187,7 @@ async function handleTicketMessage (t, message, fromUser) {
 
   // "Couldn't find" only for the user's own message (the form embed is full of Discord IDs and other hex-ish noise) and only if nothing else resolved — candidates are fallbacks for one another.
   if (fromUser && untold.length && !foundAny) {
-    await quietReply(message, { content: buildSwapNotFoundMessage(untold) })
+    await sendOnce(message, { content: buildSwapNotFoundMessage(untold) })
     markTold() // only once actually posted, so a retry still tells them
     console.log(`#${channel.name}: no swap for ${untold.join(', ')} — told the user`)
   }
@@ -226,7 +226,7 @@ async function postSwap (t, message, swap, fromUser) {
   await confirmOffers(swap.encoded, swap.requestedAt)
   const n = t.swaps.length + 1
   const embeds = [buildSwapEmbed(swap, { serial: n > 1 ? n : null, sourceNote: 'auto-detected from this ticket', updatesHere: config.watchIntervalMs > 0 })]
-  const posted = fromUser ? await quietReply(message, { embeds }) : await message.channel.send({ embeds })
+  const posted = await sendOnce(message, { embeds }, { reply: fromUser, what: swap.swapId })
   // Registered only once posted, so a failed send leaves no half-made entry.
   const entry = { n, swapId: swap.swapId, message: posted, latest: swap }
   t.swaps.push(entry)
@@ -257,7 +257,7 @@ async function showDeposit (t, message, query, fromUser) {
     if (!found.swap) {
       await confirmOffers(deposit.encoded)
       const payload = { content: buildDepositMessage(deposit, { updatesHere: config.watchIntervalMs > 0 }) }
-      const posted = fromUser ? await quietReply(message, payload) : await message.channel.send(payload)
+      const posted = await sendOnce(message, payload, { reply: fromUser })
       const entry = { hash: deposit.hash, encoded: deposit.encoded, message: posted }
       t.deposits.push(entry)
       followDeposit(t, entry)
@@ -310,9 +310,7 @@ export function followDeposit (t, deposit, pauseMs = 0) {
 async function noteOutage (t, message, kind) {
   if (t.outageNotes.has(kind)) return
   try {
-    const payload = { content: buildOutageNotice(kind) }
-    if (message.author?.bot) await message.channel.send(payload)
-    else await quietReply(message, payload)
+    await sendOnce(message, { content: buildOutageNotice(kind) }, { reply: !message.author?.bot })
     t.outageNotes.add(kind)
     console.log(`#${message.channel.name}: Meson not answering — posted the ${kind} outage notice`)
   } catch (err) {
@@ -345,16 +343,17 @@ async function postWalletSwaps (t, message, address, missed) {
     console.log(`#${message.channel.name}: address lookup failed for ${address} — ${err.message}`)
     return false
   }
-  // Marked only once answered, so a retry after an outage still lists it.
-  t.addresses.add(address.toLowerCase())
   // Read to the end and found nothing at all: likely a ticket for another project on this server, which a Meson message would only confuse. ('age' with nothing scanned is a wallet with older swaps, so it has used Meson.)
   if (result.stoppedBy === 'end' && !result.scanned) {
+    t.addresses.add(address.toLowerCase())
     console.log(`#${message.channel.name}: ${address} has never used Meson — no reply`)
     return false
   }
   const [first, ...rest] = buildUnfinishedAddressEmbeds(address, result, { sourceNote: 'auto-detected from this ticket', missed })
-  const messages = [message.author?.bot ? await message.channel.send({ embeds: [first] }) : await quietReply(message, { embeds: [first] })]
-  for (const embed of rest) messages.push(await message.channel.send({ embeds: [embed] }))
+  const messages = [await sendOnce(message, { embeds: [first] }, { reply: !message.author?.bot, what: `${address} list` })]
+  for (const [i, embed] of rest.entries()) messages.push(await sendOnce(message, { embeds: [embed] }, { reply: false, what: `${address} list, part ${i + 2}` }))
+  // Handled only once the whole list is up: if Discord does not confirm it, the retry must list the wallet again, or its swaps would never be posted.
+  t.addresses.add(address.toLowerCase())
   // Told once the list is up: if posting its swaps fails and the message is retried, the values it names get no separate ❓.
   for (const q of missed) t.told.add(q.toLowerCase())
   console.log(`#${message.channel.name}: ${address} — ${result.swaps.length} unfinished of ${result.scanned} checked (${result.stoppedBy})`)

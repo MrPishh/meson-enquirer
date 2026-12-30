@@ -134,7 +134,9 @@ async function recoverTicket (t, channel) {
     if (m.author.id !== me || m.interactionMetadata) return
     lastOwn = i
     const swap = readSwapEmbed(m.embeds[0])
-    if (swap && !found.some((f) => f.swapId === swap.swapId)) found.push({ ...swap, message: m })
+    const copy = swap && found.find((f) => f.swapId === swap.swapId)
+    if (copy) copy.copies.push({ ...swap, message: m })
+    else if (swap) found.push({ ...swap, message: m, copies: [{ ...swap, message: m }] })
     const wallet = readWalletEmbed(m.embeds[0])
     if (wallet) addresses.add(wallet.toLowerCase())
     // A list split over several messages is one list; only the first with rows is followed (it is posted before any swap, so a later one never is).
@@ -154,6 +156,8 @@ async function recoverTicket (t, channel) {
     const to = m.reference?.messageId
     if (to && kind) followUps.set(to, { ...followUps.get(to), [kind]: m })
   })
+  // A swap posted twice (Discord did not confirm the first) keeps its place, but the copy with the ⏳ / 🔎 / closing message is the one to follow — the later one if neither or both have any.
+  for (const f of found) Object.assign(f, f.copies.findLast((c) => followUps.has(c.message.id)) ?? f.copies.at(-1))
   const handled = history.slice(0, lastOwn + 1)
   // After the bot's last message, as after a restart — plus, on a reconnect, anything since this process started: the bot can still post during a connection drop, so a message missed then can sit before its last post. admitMessage skips those it has already taken in.
   const missed = history.filter((m, i) => m.author.id !== me && (i > lastOwn || m.createdTimestamp >= STARTED_AT))

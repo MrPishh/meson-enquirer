@@ -22,16 +22,16 @@
 | `src/config.js` | 122 | Settings (18) | Every .env setting, parsed once. |
 | `src/decode.js` | 84 | Decoding (32) · Formatting (56) | Decoder for Meson's 32-byte "encoded swap". |
 | `src/deposit.js` | 305 | Requests and encodings (46) · Reading a transaction, per kind of chain (91) · Chains (184) · Deposit lookup (251) | Finds a deposit to Meson on its source chain when Meson itself does not know the swap. |
-| `src/discord-util.js` | 75 | Permission & member checks (19) · Message helpers (49) | Small Discord helpers shared by the ticket flow and the slash command. |
+| `src/discord-util.js` | 100 | Permission & member checks (22) · Message helpers (52) | Small Discord helpers shared by the ticket flow and the slash command. |
 | `src/explorer-check.js` | 130 | Fingerprint (28) · Fetching (59) · Schedule (98) | Watches the Meson explorer's own status function — the one `explorerStatus` (src/meson.js) is a line-for-line port of — and warns in the log when Meson chang… |
 | `src/extract.js` | 173 | Shared (32) · Swap identifiers (58) · Wallet addresses (120) | Pulls a Meson-lookupable identifier out of free-form text. |
 | `src/index.js` | 141 | Client (41) · Events (54) · Login (132) | Meson Enquirer — entry point. |
 | `src/meson.js` | 650 | Upstream HTTP (70) · Status (160) · Swap view (251) · Chain and token table (332) · Chain health (396) · Single swap (450) · Relayer stand-in (546) · Wallet swaps (589) | Meson swap lookup. |
 | `src/presets.js` | 250 | Chain & token names (41) · Live table (82) · Explorer URLs (215) | Chain and token lookups for decoded swaps. |
-| `src/recover.js` | 224 | Startup (29) · Rebuilding one ticket (100) | Restart recovery: rebuilds every open ticket from the bot's own messages in it, so a restart drops no follow-up. |
+| `src/recover.js` | 228 | Startup (29) · Rebuilding one ticket (100) | Restart recovery: rebuilds every open ticket from the bot's own messages in it, so a restart drops no follow-up. |
 | `src/render.js` | 532 | Shared helpers (61) · Swap details embed (91) · Plain-text messages (226) · Wallet embeds (331) · Not-found embed (452) · Recognising our own messages (472) | Everything the bot posts: swap details embed, wallet (unfinished swaps) embeds, the plain-text ⏳ / 🔎 / closing / "couldn't find" / deposit (📥) / outage mes… |
 | `src/ticket-state.js` | 101 | State (43) · Helpers (71) | Per-ticket memory. |
-| `src/tickets.js` | 383 | Entry point (39) · Message handling (104) · Posting (196) | Ticket auto-reply: reads Ticket Tool's form embed and the user's later messages, and posts each new swap they name (then hands it to watchSwap). |
+| `src/tickets.js` | 382 | Entry point (39) · Message handling (104) · Posting (196) | Ticket auto-reply: reads Ticket Tool's form embed and the user's later messages, and posts each new swap they name (then hands it to watchSwap). |
 | `src/watch.js` | 424 | Polling (48) · Watch lifecycle (299) | Keeps a posted swap current until it completes or its ticket is closed. |
 | `src/website-offers.js` | 324 | Reading the website (54) · The record (148) · Was a swap started on the website? (226) · When the website is checked (270) | Keeps a daily record of what Meson's website offers (chains, tokens, amount limits), so "was this supported when the user sent it?" can be answered later — M… |
 | `scripts/build-index.mjs` | 424 | Parsing (61) · Contents block (148) · Markdown Contents block (181) · CODE_INDEX.md (222) · Main (340) | Keeps the code's navigation aids line-accurate: the "Contents" block at the top of every source file, the heading Contents block of every long doc (README.md… |
@@ -44,10 +44,10 @@
 | `scripts/refresh-presets.mjs` | 28 | Writing presets.json (15) | Rebuilds src/presets.json, the bot's starting chain and token table, from the live Meson Explorer bundle. |
 | `scripts/register-commands.mjs` | 21 | — | Registers the bot's slash commands (defined in src/commands.js). |
 | `scripts/stop-hook.mjs` | 78 | Working-tree fingerprint (21) · Hook (44) | Claude Code Stop hook (.claude/settings.json): when Claude is about to finish a turn, rebuild the index and run `build-index.mjs --check`; if docs or index h… |
-| `test/bot.test.mjs` | 786 | Helpers (35) · A failed post never ends a follow-up (54) · Restart recovery (121) · Status reason and support reply (222) · A bad record from Meson (406) · Values whose shape does not say what they are (435) · Swaps found through a wallet (676) | The bot's behaviour under failure and its status replies, each test fake-driven (see helpers.mjs); most were written for a fault found in the codebase audits… |
+| `test/bot.test.mjs` | 861 | Helpers (35) · A failed post never ends a follow-up (54) · Restart recovery (121) · Status reason and support reply (222) · A bad record from Meson (406) · Values whose shape does not say what they are (435) · Swaps found through a wallet (676) | The bot's behaviour under failure and its status replies, each test fake-driven (see helpers.mjs); most were written for a fault found in the codebase audits… |
 | `test/bundle.test.mjs` | 98 | Helpers (19) · Followed swaps are checked together (33) | Checking every followed swap together (SWAP_WATCH_BUNDLE=true): an old swap, normally checked only every SWAP_WATCH_LONG_INTERVAL_MINUTES, comes along in the… |
 | `test/deposit.test.mjs` | 299 | Helpers (32) · Finding a deposit (96) · In a ticket (156) · After a restart (272) | A deposit that reached Meson's contract although Meson does not know the swap: the ticket gets the 📥 notice instead of "couldn't find", and the swap once Me… |
-| `test/helpers.mjs` | 145 | Settings (23) · Fake Meson (41) · Fake Discord (97) | Shared by the tests: fake settings (the real `.env` and token are never used) and small fake Discord and Meson stand-ins, so nothing here contacts a real ser… |
+| `test/helpers.mjs` | 156 | Settings (23) · Fake Meson (41) · Fake Discord (97) | Shared by the tests: fake settings (the real `.env` and token are never used) and small fake Discord and Meson stand-ins, so nothing here contacts a real ser… |
 | `test/new-chain.test.mjs` | 31 | — | A chain Meson adds is covered by the deposit check without a restart or code change: listed by Meson but not in the bot's table yet, it makes the bot read th… |
 | `test/no-bundle.test.mjs` | 40 | — | With SWAP_WATCH_BUNDLE=false each swap is checked only at its own interval, as before bundling. |
 | `test/no-follow.test.mjs` | 46 | — | With following switched off (SWAP_WATCH_INTERVAL_SECONDS=0). |
@@ -163,12 +163,13 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Function | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `inReplyCategory` `export` | Permission & member checks | `src/discord-util.js:24` | Is the channel under a REPLY_CATEGORY_IDS category? |
-| `canReply` `export` | Permission & member checks | `src/discord-util.js:34` | Should the bot auto-reply here? |
-| `isStaff` `export` | Permission & member checks | `src/discord-util.js:44` | Does this member hold a STAFF_ROLE_IDS role? |
-| `messageText` `export` | Message helpers | `src/discord-util.js:54` | Every bit of text a message carries, including embeds (Ticket Tool's form). |
-| `quietReply` `export` | Message helpers | `src/discord-util.js:66` | Reply without pinging the author. |
-| `discordRefused` `export` | Message helpers | `src/discord-util.js:74` | Whether Discord refused the bot's request (a 4xx such as Missing Permissions): repeating it straight away would only repeat the refusal. |
+| `inReplyCategory` `export` | Permission & member checks | `src/discord-util.js:27` | Is the channel under a REPLY_CATEGORY_IDS category? |
+| `canReply` `export` | Permission & member checks | `src/discord-util.js:37` | Should the bot auto-reply here? |
+| `isStaff` `export` | Permission & member checks | `src/discord-util.js:47` | Does this member hold a STAFF_ROLE_IDS role? |
+| `messageText` `export` | Message helpers | `src/discord-util.js:57` | Every bit of text a message carries, including embeds (Ticket Tool's form). |
+| `quietReply` `export` | Message helpers | `src/discord-util.js:70` | Reply without pinging the author. |
+| `sendOnce` `export` | Message helpers | `src/discord-util.js:81` | Post in answer to a ticket message — as a quiet reply, or a plain send with `reply` false — in a way that is safe to repeat. |
+| `discordRefused` `export` | Message helpers | `src/discord-util.js:99` | Whether Discord refused the bot's request (a 4xx such as Missing Permissions): repeating it straight away would only repeat the refusal. |
 
 ### src/explorer-check.js
 
@@ -322,8 +323,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | `showDeposit` | Posting | `src/tickets.js:246` | For a value Meson does not know: if it is a transaction that deposited to Meson's contract (findDeposit), tell the ticket once and keep checking until Meson … |
 | `followDeposit` `export` | Posting | `src/tickets.js:278` | Look for a deposit's swap on Meson again and again — at the pace a swap of the same age is checked (watchDelay, from when the notice was posted) — and once i… |
 | `noteOutage` | Posting | `src/tickets.js:310` | Post an outage notice ('wallet' or 'swap', buildOutageNotice) once per ticket — as a reply to the user's message, or a plain send for the form. |
-| `postWalletSwaps` | Posting | `src/tickets.js:328` | List a wallet's swaps that are not finished (Done, Released or Cancelled), one embed per message (Discord's 6000-character cap covers all of a message's embe… |
-| `postWalletRows` `export` | Posting | `src/tickets.js:372` | Post each listed swap of the ticket's wallet list (Ticket.wallet) that has no details embed yet, in row order, as a reply to the list — then it is followed e… |
+| `postWalletSwaps` | Posting | `src/tickets.js:326` | List a wallet's swaps that are not finished (Done, Released or Cancelled), one embed per message (Discord's 6000-character cap covers all of a message's embe… |
+| `postWalletRows` `export` | Posting | `src/tickets.js:371` | Post each listed swap of the ticket's wallet list (Ticket.wallet) that has no details embed yet, in row order, as a reply to the list — then it is followed e… |
 
 ### src/watch.js
 
@@ -471,8 +472,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 | `stubMeson` `export` | Fake Meson | `test/helpers.mjs:79` | Replace fetch with a fake Meson. |
 | `sleep` `export` | Fake Discord | `test/helpers.mjs:102` | Wait this many milliseconds. |
 | `makeWorld` `export` | Fake Discord | `test/helpers.mjs:105` | A fake server with one ticket channel. |
-| `refusal` `export` | Fake Discord | `test/helpers.mjs:141` | A Discord refusal (Missing Permissions). |
-| `texts` `export` | Fake Discord | `test/helpers.mjs:144` | The plain-text messages among what the bot posted. |
+| `refusal` `export` | Fake Discord | `test/helpers.mjs:152` | A Discord refusal (Missing Permissions). |
+| `texts` `export` | Fake Discord | `test/helpers.mjs:155` | The plain-text messages among what the bot posted. |
 
 ### test/no-bundle.test.mjs
 
@@ -547,7 +548,8 @@ Parsed once in `src/config.js`; read everywhere else as `config.<key>`. Every on
 
 | Constant | Section | Line | Purpose |
 | --- | --- | --- | --- |
-| `CHANNEL_GONE` `export` | Message helpers | `src/discord-util.js:71` | Discord error codes meaning the channel is gone or we lost access to it. |
+| `unconfirmed` | Message helpers | `src/discord-util.js:75` | Nonces of sendOnce posts that failed: the message may be up all the same. |
+| `CHANNEL_GONE` `export` | Message helpers | `src/discord-util.js:96` | Discord error codes meaning the channel is gone or we lost access to it. |
 
 ### src/explorer-check.js
 
